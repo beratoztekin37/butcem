@@ -774,7 +774,7 @@ function renderAyar() {
     ((S.rules || []).length ? S.rules.map(function (r, i) { return '<div class="it"><span>' + esc(r.k) + ' <small>→ ' + esc(r.cat) + '</small></span><span style="display:flex;gap:6px;flex:none"><button class="btn ghost" style="padding:6px 10px" data-askrule="' + i + '">' + ((r.ask === undefined ? isDebt(r.cat) : r.ask) ? 'Hep sor' : 'Otomatik') + '</button><button class="btn ghost" style="padding:6px 10px" data-delrule="' + i + '">Sil</button></span></div>'; }).join('') : '<div class="it"><small>Henüz kendi kuralın yok.</small></div>') + '</div></div>';
   h += '<div class="card"><h2>Bulut yedek (Google Sheet)</h2><p class="hint" style="margin:0 0 10px">Her değişiklikte verilerin kendiliğinden Google Sheet\'ine kaydolur. Uygulamayı silsen bile buradan geri yüklersin.</p><input class="field" id="c-url" placeholder="Web uygulaması adresi (https://script.google.com/...)" value="' + esc((cloudLoad() || {}).url || '') + '"><input class="field" id="c-key" placeholder="Anahtar" value="' + esc((cloudLoad() || {}).key || '') + '" style="margin-top:8px"><div class="hint" id="cstat" style="margin-top:8px"></div><div class="row2"><button class="btn" data-act="cconnect">Kaydet</button><button class="btn ghost" data-act="cnow">Şimdi yedekle</button></div><div class="row2" style="margin-top:8px"><button class="btn ghost" data-act="cpull">Buluttan yükle</button></div><div id="cbox"></div></div>';
   h += '<div class="card"><h2>Yedek</h2><p class="hint" style="margin:0 0 10px">Veri sadece bu telefonda durur. Düzenli yedek al, yeni cihaza buradan geçersin.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="backup">Yedeği kopyala</button><button class="btn ghost" data-act="restore">Yedekten yükle</button></div><div id="restorebox"></div></div>';
-  h += '<div class="card"><h2>Veri</h2><p class="hint" style="margin:0 0 10px">Excel veya Sheet’te elle girdiğin harcama, gelir ve bakiyeleri bir kez ekler. Tekrar basarsan çift kayıt olmaz.</p><button class="btn block" data-act="seed" style="margin-bottom:10px">Excel’deki verileri ekle</button><button class="btn ghost block" data-act="gecmis" style="margin-bottom:10px">Geçmiş 13 ayı kategorileriyle ekle (Ekim 25 – Ekim 26)</button><p class="hint" style="margin:-2px 0 10px">Her ay için market, beslenme, giyim gibi kategori toplamları eklenir; Analiz’deki enflasyon kıyası ve kategori karşılaştırması bunlarla yapılır. Bundan sonraki aylar tek tek hareketlerle birikir.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="demo">Örnek veri</button><button class="btn danger" data-act="wipe">Tüm veriyi sil</button></div></div>';
+  h += '<div class="card"><h2>Veri</h2><p class="hint" style="margin:0 0 10px">Excel veya Sheet’te elle girdiğin harcama, gelir ve bakiyeleri bir kez ekler. Tekrar basarsan çift kayıt olmaz.</p><button class="btn block" data-act="seed" style="margin-bottom:10px">Excel’deki verileri ekle</button><button class="btn ghost block" data-act="gece" style="margin-bottom:10px">28 Kasım künefe, maç ve hediye kayıtlarını düzelt</button><button class="btn ghost block" data-act="gecmis" style="margin-bottom:10px">Geçmiş 13 ayı kategorileriyle ekle (Ekim 25 – Ekim 26)</button><p class="hint" style="margin:-2px 0 10px">Her ay için market, beslenme, giyim gibi kategori toplamları eklenir; Analiz’deki enflasyon kıyası ve kategori karşılaştırması bunlarla yapılır. Bundan sonraki aylar tek tek hareketlerle birikir.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="demo">Örnek veri</button><button class="btn danger" data-act="wipe">Tüm veriyi sil</button></div></div>';
   el.innerHTML = h; cloudStatus();
 }
 
@@ -813,7 +813,7 @@ function drawAdd() {
     '<input class="amt" id="f-amt" inputmode="decimal" placeholder="0" value="' + esc(D.amt) + '" aria-label="Tutar">' +
     '<div class="lbl">' + (D.kind === 'gelir' ? 'Nereden kazandım' : 'Neye harcadım') + '</div>' + catButtons(list, D.cat) +
     '<input class="field" id="f-desc" placeholder="' + (isDebt(D.cat) ? 'Kişinin adı (örn. ali)' : 'Açıklama (istersen)') + '" value="' + esc(D.desc) + '">' + (isDebt(D.cat) ? '<div class="hint">Borç takibi bu isme göre yapılır. Aynı kişiyi hep aynı yaz.</div>' : '') +
-    (D.kind === 'gelir' ? '' : '<input class="field" id="f-share" inputmode="decimal" placeholder="Ortak harcama mı? Bana düşen pay (boşsa hepsi benim)" value="' + esc(D.share || '') + '" style="margin-top:8px"><div class="hint">Örn. 1.800 ödedin, payın 600: buraya 600 yaz. Kalan 1.200 arkadaşlardan alacak olarak yazılır.</div><input class="field" id="f-who" placeholder="Kimlerle bölüştün? Virgülle: hüseyin, kadir" value="' + esc(D.who || '') + '" style="margin-top:8px"><div class="hint">İsim yazarsan ve payı boş bırakırsan tutar eşit bölünür (sen + isimler). Her kişiye ayrı alacak satırı açılır.</div>') +
+    (D.kind === 'gelir' ? '' : '<input class="field" id="f-share" inputmode="decimal" placeholder="Ortak harcama mı? Bana düşen pay (boşsa hepsi benim)" value="' + esc(D.share || '') + '" style="margin-top:8px"><div class="hint">Örn. 1.800 ödedin, payın 600: buraya 600 yaz. Kalan 1.200 arkadaşlardan alacak olarak yazılır.</div><input class="field" id="f-who" placeholder="Kimlerle bölüştün? Örn: hüseyin kadir yusuf" value="' + esc(D.who || '') + '" style="margin-top:8px"><div class="hint">İsim yazarsan ve payı boş bırakırsan tutar eşit bölünür (sen + isimler). Her kişiye ayrı alacak satırı açılır.</div>') +
     payRow(D.pay, D.kind === 'gelir') +
     '<div class="lbl">Tarih</div><input class="field" id="f-date" type="date" value="' + D.date + '" style="margin-top:6px">' +
     '<div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn" data-act="saveadd">Kaydet</button></div>');
@@ -835,7 +835,7 @@ function saveAdd() {
   if (!DRAFT.cat) { toast('Kategori seç'); return; }
   var gelir = DRAFT.kind === 'gelir';
   var share = parseFloat(String(DRAFT.share || '').replace(/\./g, '').replace(',', '.')), src = DRAFT.pay === 'garanti' ? 'garanti' : DRAFT.pay === 'diger' ? 'diger' : (NAKIT_DISI.indexOf(DRAFT.cat) >= 0 ? 'diger' : 'nakit'), pend = DRAFT.pay === 'garanti', gid = uid(), nowt = Date.now();
-  var names = String(DRAFT.who || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  var names = String(DRAFT.who || '').split(/[,;+&\n]+|\s+ve\s+|\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
   if (!gelir && names.length && !(share > 0)) share = Math.round(amt / (names.length + 1) * 100) / 100;
   if (!gelir && share > 0 && share < amt) {
     S.tx.push({ id: uid(), date: DRAFT.date, desc: DRAFT.desc.trim(), amt: -share, cat: DRAFT.cat, src: src, manual: true, pend: pend, grp: gid, at: nowt, key: 'm|' + uid() });
@@ -1142,6 +1142,50 @@ function inflCards() {
   return h;
 }
 
+/* ================= 28 Kasım ortak harcamaları (künefe, maç, hediye) ================= */
+var GD = '2026-11-28', GKEEP = {};
+function gTargets() {
+  return S.tx.filter(function (t) { return t.manual && t.date >= GD && String(t.key).indexOf('gece|') !== 0; }).map(function (t) {
+    var m = /künefe|kunefe|maç|maç|mac|kadir|yusuf|hüseyin|huseyin|hediye/i.test(String(t.desc || '')) || isDebt(t.cat);
+    return { t: t, del: m };
+  });
+}
+function gNew() {
+  var n = Date.now(), mk_ = function (desc, amt, cat, src) { return { id: uid(), date: GD, desc: desc, amt: amt, cat: cat, src: src || 'nakit', manual: true, at: n, key: 'gece|' + desc + '|' + amt + '|' + cat }; };
+  var L = [mk_('künefe', -230, 'Beslenme')];
+  ['kadir', 'yusuf', 'hüseyin'].forEach(function (p) { L.push(mk_(p + ' (künefe)', -230, 'Verilen Borç')); });
+  L.push(mk_('maç', -200, 'Spor'), mk_('kadir (maç)', -200, 'Verilen Borç'));
+  L.push(mk_('kadire hediye (yusuf aldı)', -545, 'hediye', 'diger'), mk_('yusuf (kadire hediye)', 545, 'Aldığım Borç', 'diger'));
+  return L;
+}
+function gDone() { return S.tx.some(function (t) { return String(t.key).indexOf('gece|') === 0; }); }
+function gResult(rem, add) {
+  var keep = S.tx; S.tx = keep.filter(function (t) { return rem.indexOf(t.id) < 0; }).concat(add);
+  var P = debtBook(), out = {}; ['kadir', 'yusuf', 'hüseyin'].forEach(function (k) { out[k] = P[k] ? P[k].net : 0; });
+  S.tx = keep; return out;
+}
+function drawGece() {
+  if (gDone()) { openSheetKeep('<h3>Bu kayıtlar zaten eklenmiş</h3><p class="hint">Künefe, maç ve hediye kayıtları daha önce eklendi. Yanlış bir şey varsa Hareketler’den düzenleyebilirsin.</p><div class="row2"><button class="btn ghost" data-act="close">Kapat</button></div>'); return; }
+  var T = gTargets(), add = gNew(), rem = T.filter(function (x) { return x.del && !GKEEP[x.t.id]; }).map(function (x) { return x.t.id; }), R = gResult(rem, add);
+  var nm = function (v) { return v > 0.5 ? 'sana ' + fmt0(v) + ' borçlu' : v < -0.5 ? 'sen ' + fmt0(-v) + ' borçlusun' : 'borç yok'; };
+  var h = '<h3>28 Kasım kayıtlarını düzelt</h3><div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">Sonuç (tüm eski borçlarla birlikte)</div><div class="d" style="color:var(--ink);line-height:1.7">Kadir: <b>' + nm(R.kadir) + '</b><br>Hüseyin: <b>' + nm(R['hüseyin']) + '</b><br>Yusuf: <b>' + nm(R.yusuf) + '</b></div><div class="d" style="margin-top:6px">Nakit: −1.320 ₺ (künefe 920 + maç 400)</div></div>' +
+    '<div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn" data-act="gecego">Uygula</button></div>';
+  if (T.length) {
+    h += '<div class="lbl">Bugün girdiğin şu kayıtlar silinecek (yanlış/eksik girilenler)</div><div class="plist">' + T.map(function (x) {
+      var del = x.del && !GKEEP[x.t.id];
+      return '<div class="pl"><div><b>' + esc(x.t.desc || x.t.cat) + '</b> <span class="num">' + fmt(x.t.amt) + '</span><small>' + fdate(x.t.date) + ' · ' + esc(x.t.cat) + ' · ' + (del ? 'silinecek' : 'kalacak') + '</small></div><button class="btn ghost" style="padding:6px 10px;flex:none" data-gkeep="' + x.t.id + '">' + (del ? 'Kalsın' : 'Sil') + '</button></div>';
+    }).join('') + '</div>';
+  }
+  h += '<div class="lbl">Eklenecek kayıtlar</div><div class="plist">' + add.map(function (t) { return '<div class="pl"><div><b>' + esc(t.desc) + '</b> <span class="num">' + fmt(t.amt) + '</span><small>' + esc(t.cat) + (t.src === 'diger' ? ' · nakit etkilemez' : '') + '</small></div></div>'; }).join('') + '</div>';
+  openSheetKeep(h);
+}
+function applyGece() {
+  if (gDone()) { closeSheet(); return; }
+  var T = gTargets(), rem = T.filter(function (x) { return x.del && !GKEEP[x.t.id]; }).map(function (x) { return x.t.id; });
+  S.tx = S.tx.filter(function (t) { return rem.indexOf(t.id) < 0; }).concat(gNew());
+  MONTH = mk(GD); save(); closeSheet(); render(); toast('Kayıtlar düzeltildi');
+}
+
 /* ----- Bulut yedek (Google Sheet, Apps Script) ----- */
 var CKEY = 'butcem.cloud', CLOUD = null, CTIMER = null, CBUSY = false;
 function cloudLoad() { try { CLOUD = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) { CLOUD = null; } return CLOUD; }
@@ -1391,6 +1435,7 @@ document.addEventListener('click', function (e) {
   var d = b.dataset;
   if (d.pay !== undefined) { DRAFT.pay = d.pay; var sg = document.getElementById('payseg'); if (sg) [].forEach.call(sg.children, function (x) { x.classList.toggle('on', x.getAttribute('data-pay') === d.pay); }); return; }
   if (d.sel !== undefined) { donutSelect(+d.sel); return; }
+  if (d.gkeep !== undefined) { if (GKEEP[d.gkeep]) delete GKEEP[d.gkeep]; else GKEEP[d.gkeep] = 1; drawGece(); return; }
   if (d.person !== undefined) { openPerson(d.person); return; }
   if (d.pskip !== undefined) { if (PSKIP[d.pskip]) delete PSKIP[d.pskip]; else PSKIP[d.pskip] = 1; drawPDF(); return; }
   if (d.go) { VIEW = d.go; render(); window.scrollTo(0, 0); return; }
@@ -1416,6 +1461,8 @@ document.addEventListener('click', function (e) {
   var act = d.act; if (!act) return;
   if (act === 'close') closeSheet();
   else if (act === 'undo') { doUndo(); }
+  else if (act === 'gece') { GKEEP = {}; drawGece(); }
+  else if (act === 'gecego') { applyGece(); }
   else if (act === 'lockset') { lockShow('set1'); }
   else if (act === 'lockoff') { lockShow('off'); }
   else if (act === 'settle') { var pp0 = debtBook()[DRAFT.person]; if (pp0) { DRAFT = { settle: DRAFT.person, amt: String(Math.abs(pp0.net)).replace('.', ','), pay: 'nakit', date: todayStr() }; drawSettle(); } }
