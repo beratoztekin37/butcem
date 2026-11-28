@@ -1068,6 +1068,12 @@ function saveSettle() {
   var a = parseFloat(String(document.getElementById('s-amt').value).replace(/\./g, '').replace(',', '.')), date = document.getElementById('s-date').value || todayStr();
   if (!(a > 0)) { toast('Tutarı yaz'); return; }
   var pay = DRAFT.pay, src = pay === 'garanti' ? 'garanti' : pay === 'diger' ? 'diger' : 'nakit';
+  var owedTo = 0, iOwe = 0; p.tx.forEach(function (t) { if (t.cat === 'Verilen Borç') owedTo -= t.amt; else iOwe += t.amt; });
+  var mah = Math.round(Math.min(owedTo, iOwe) * 100) / 100, full = a >= Math.abs(p.net) - 0.01;
+  if (mah > 0.5 && full) {   // iki yönlü borç: karşılıklı düş, kategori kartları da kapansın
+    S.tx.push({ id: uid(), date: date, desc: p.k + ' (mahsup)', amt: mah, cat: 'Verilen Borç', src: 'diger', manual: true, at: Date.now(), key: 'm|' + uid() });
+    S.tx.push({ id: uid(), date: date, desc: p.k + ' (mahsup)', amt: -mah, cat: 'Aldığım Borç', src: 'diger', manual: true, at: Date.now(), key: 'm|' + uid() });
+  }
   S.tx.push({ id: uid(), date: date, desc: p.k, amt: p.net > 0 ? a : -a, cat: p.net > 0 ? 'Verilen Borç' : 'Aldığım Borç', src: src, manual: true, pend: pay === 'garanti', at: Date.now(), key: 'm|' + uid() });
   MONTH = mk(date); save(); closeSheet(); render(); toast(p.net > 0 ? 'Tahsilat kaydedildi' : 'Ödeme kaydedildi');
 }
