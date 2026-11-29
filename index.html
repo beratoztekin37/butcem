@@ -324,7 +324,7 @@ var DEF = [
  ['CINEMAXIMUM','Gezi ve Etkinlikler','cinemaximum'],['BİLETİNİAL','Gezi ve Etkinlikler','biletinial'],['SİNEMA','Gezi ve Etkinlikler','sinema'],
  ['HAPPY CENTER','market','happy'],['BAHAR RESTORAN','Beslenme','nevada'],
  ['MIDAS','Yatırım','midas'],['ENNOVA','Diğer','ennova'],
- ['MOSSY','Beslenme','mossy'],['COFFENING','Beslenme','coffening'],['DOYUYO','Beslenme','doyuyo'],['ÇİĞKÖFTE','Beslenme','çiğköfte'],['TANTUNİ','Beslenme','tantuni'],['KEBAP','Beslenme','kebap'],['BÖREK','Beslenme','börek'],['KÜNEFE','Beslenme','künefe'],['NEVADA','Beslenme','nevada'],['STEAM','Gezi ve Etkinlikler','steam'],['VODAFONE','Abonelikler','vodafone']
+ ['MOSSY','Beslenme','mossy'],['COFFENING','Beslenme','coffening'],['DOYUYO','Beslenme','doyuyo'],['ÇİĞKÖFTE','Beslenme','çiğköfte'],['TANTUNİ','Beslenme','tantuni'],['ESLAB','Beslenme','eslab'],['YUSUFLAR','Beslenme','yusuflar'],['KÖFTECİ','Beslenme','köfteci'],['BÖREK','Beslenme','börek'],['DÖNER','Beslenme','döner'],['SİMİT','Beslenme','simit'],['HASSOS','Beslenme','hassos'],['ÇORBACI','Beslenme','çorbacı'],['İSRAFİL','Beslenme','israfil'],['ŞERİFE','Beslenme','şerife konak'],['TULUMBA','Beslenme','tulumba'],['KEBAP','Beslenme','kebap'],['BÖREK','Beslenme','börek'],['KÜNEFE','Beslenme','künefe'],['NEVADA','Beslenme','nevada'],['STEAM','Gezi ve Etkinlikler','steam'],['VODAFONE','Abonelikler','vodafone']
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
@@ -456,20 +456,26 @@ function monthData(m) {
 function chipsFor(cat, items) {
   if (cat === 'Verilen Borç') {
     var people = {};
-    S.tx.forEach(function (t) { if (t.cat !== 'Verilen Borç') return; var a = (aliasOf(t) || 'kişi').split(' ')[0]; var p = people[a] = people[a] || { v: 0, al: 0, ay: false }; if (t.amt < 0) p.v -= t.amt; else p.al += t.amt; if (mk(t.date) === MONTH) p.ay = true; });
-    return Object.keys(people).filter(function (a) { return people[a].ay; }).map(function (a) {
+    S.tx.forEach(function (t) { if (t.cat !== 'Verilen Borç') return; var a = (aliasOf(t) || 'kişi').split(' ')[0].toLocaleLowerCase('tr'); var p = people[a] = people[a] || { v: 0, al: 0, ay: false }; if (t.amt < 0) p.v -= t.amt; else p.al += t.amt; if (mk(t.date) === MONTH) p.ay = true; });
+    var DB = debtBook();
+    var c1 = Object.keys(people).filter(function (a) { return people[a].ay; }).map(function (a) {
       var p = people[a], kal = p.v - p.al, nm = a.charAt(0).toLocaleUpperCase('tr') + a.slice(1);
       var tail = p.al > 0 ? (kal > 0 ? ', ' + fmt0(p.al).replace(' ₺', '') + ' alındı, ' + fmt0(kal).replace(' ₺', '') + ' kaldı' : ', alındı') : '';
       return '<span><b>' + esc(nm) + ' ' + Math.round(p.v) + '</b> verildi' + tail + '</span>';
     });
+    Object.keys(DB).forEach(function (a) { if (DB[a].net >= 1 && !(people[a] && people[a].ay)) c1.push('<span><b>' + esc(cap(a)) + ' ' + Math.round(DB[a].net) + '</b> devreden, kaldı</span>'); });
+    return c1;
   }
   if (cat === 'Aldığım Borç') {
     var pp = {};
     S.tx.forEach(function (t) { if (t.cat !== 'Aldığım Borç') return; var a = personOf(t); var q = pp[a] = pp[a] || { al: 0, od: 0, ay: false }; if (t.amt > 0) q.al += t.amt; else q.od -= t.amt; if (mk(t.date) === MONTH) q.ay = true; });
-    return Object.keys(pp).filter(function (a) { return pp[a].ay; }).map(function (a) {
+    var DB2 = debtBook();
+    var c2 = Object.keys(pp).filter(function (a) { return pp[a].ay; }).map(function (a) {
       var q = pp[a], kal = q.al - q.od;
       return '<span><b>' + esc(cap(a)) + ' ' + Math.round(q.al) + '</b> aldım' + (q.od > 0 ? ', ' + fmt0(q.od).replace(' ₺', '') + ' ödedim, ' + (kal > 0.5 ? fmt0(kal).replace(' ₺', '') + ' kaldı' : 'bitti') : '') + '</span>';
     });
+    Object.keys(DB2).forEach(function (a) { if (DB2[a].net <= -1 && !(pp[a] && pp[a].ay)) c2.push('<span><b>' + esc(cap(a)) + ' ' + Math.round(-DB2[a].net) + '</b> devreden, borcun var</span>'); });
+    return c2;
   }
   var g = {}, order = [];
   items.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (t) {
@@ -618,7 +624,7 @@ function renderOzet() {
   if (dn) h += '<div class="card"><h2>Nereye harcadım</h2>' + dn + '</div>';
   var mx = Math.max.apply(null, EXP.map(function (k) { return Math.abs(d.cat[k] || 0); }).concat([1]));
   h += '<div class="card"><h2>Harcamalar</h2>' + SIRA.map(function (k) {
-    var v = d.cat[k] || 0, ch = v || (d.items[k] || []).length ? chipsFor(k, d.items[k] || []) : [], open = OPEN[k];
+    var v = d.cat[k] || 0, ch = v || (d.items[k] || []).length || isDebt(k) ? chipsFor(k, d.items[k] || []) : [], open = OPEN[k];
     return '<div class="catrow"><button class="h" data-open="' + esc(k) + '"><i class="dot" style="background:' + catColor(k) + '"></i><span class="n">' + esc(k) + '</span><span class="v num' + (v ? '' : ' z') + '">' + (v ? fmt(v) : '0,00 ₺') + '</span></button>' +
       (v ? '<div class="bar"><i data-w="' + Math.min(100, Math.abs(v) / mx * 100) + '" style="background:' + catColor(k) + '"></i></div>' : '') +
       (ch.length ? '<div class="pill"' + (open ? '' : ' style="display:none"') + '>' + ch.join('') + '</div>' : '') + '</div>';
@@ -774,7 +780,7 @@ function renderAyar() {
     ((S.rules || []).length ? S.rules.map(function (r, i) { return '<div class="it"><span>' + esc(r.k) + ' <small>→ ' + esc(r.cat) + '</small></span><span style="display:flex;gap:6px;flex:none"><button class="btn ghost" style="padding:6px 10px" data-askrule="' + i + '">' + ((r.ask === undefined ? isDebt(r.cat) : r.ask) ? 'Hep sor' : 'Otomatik') + '</button><button class="btn ghost" style="padding:6px 10px" data-delrule="' + i + '">Sil</button></span></div>'; }).join('') : '<div class="it"><small>Henüz kendi kuralın yok.</small></div>') + '</div></div>';
   h += '<div class="card"><h2>Bulut yedek (Google Sheet)</h2><p class="hint" style="margin:0 0 10px">Her değişiklikte verilerin kendiliğinden Google Sheet\'ine kaydolur. Uygulamayı silsen bile buradan geri yüklersin.</p><input class="field" id="c-url" placeholder="Web uygulaması adresi (https://script.google.com/...)" value="' + esc((cloudLoad() || {}).url || '') + '"><input class="field" id="c-key" placeholder="Anahtar" value="' + esc((cloudLoad() || {}).key || '') + '" style="margin-top:8px"><div class="hint" id="cstat" style="margin-top:8px"></div><div class="row2"><button class="btn" data-act="cconnect">Kaydet</button><button class="btn ghost" data-act="cnow">Şimdi yedekle</button></div><div class="row2" style="margin-top:8px"><button class="btn ghost" data-act="cpull">Buluttan yükle</button></div><div id="cbox"></div></div>';
   h += '<div class="card"><h2>Yedek</h2><p class="hint" style="margin:0 0 10px">Veri sadece bu telefonda durur. Düzenli yedek al, yeni cihaza buradan geçersin.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="backup">Yedeği kopyala</button><button class="btn ghost" data-act="restore">Yedekten yükle</button></div><div id="restorebox"></div></div>';
-  h += '<div class="card"><h2>Veri</h2><p class="hint" style="margin:0 0 10px">Excel veya Sheet’te elle girdiğin harcama, gelir ve bakiyeleri bir kez ekler. Tekrar basarsan çift kayıt olmaz.</p><button class="btn block" data-act="seed" style="margin-bottom:10px">Excel’deki verileri ekle</button><button class="btn ghost block" data-act="gece" style="margin-bottom:10px">28 Kasım künefe, maç ve hediye kayıtlarını düzelt</button><button class="btn ghost block" data-act="gecmis" style="margin-bottom:10px">Geçmiş 13 ayı kategorileriyle ekle (Ekim 25 – Ekim 26)</button><p class="hint" style="margin:-2px 0 10px">Her ay için market, beslenme, giyim gibi kategori toplamları eklenir; Analiz’deki enflasyon kıyası ve kategori karşılaştırması bunlarla yapılır. Bundan sonraki aylar tek tek hareketlerle birikir.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="demo">Örnek veri</button><button class="btn danger" data-act="wipe">Tüm veriyi sil</button></div></div>';
+  h += '<div class="card"><h2>Veri</h2><p class="hint" style="margin:0 0 10px">Excel veya Sheet’te elle girdiğin harcama, gelir ve bakiyeleri bir kez ekler. Tekrar basarsan çift kayıt olmaz.</p><button class="btn block" data-act="seed" style="margin-bottom:10px">Excel’deki verileri ekle</button><button class="btn ghost block" data-act="gece" style="margin-bottom:10px">28 Kasım künefe, maç ve hediye kayıtlarını düzelt</button><button class="btn ghost block" data-act="gecmis" style="margin-bottom:10px">Geçmiş 13 ayı Excel açıklamalarıyla ekle / güncelle</button><p class="hint" style="margin:-2px 0 10px">Excel’deki kategori toplamları, tarihi ve tutarı yazılı kalemler (ör. “12 künefe 290”) ve eski borçların verildi/alındı kayıtları eklenir. Tekrar basarsan aynı kayıtlar yenilenir, çift kayıt olmaz.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="demo">Örnek veri</button><button class="btn danger" data-act="wipe">Tüm veriyi sil</button></div></div>';
   el.innerHTML = h; cloudStatus();
 }
 
@@ -1246,20 +1252,127 @@ var GECMIS = [
  ['2026-09',{market:1270,Beslenme:2955,'Ulaşım':101,'Bakım/Berber':400,'Gezi ve Etkinlikler':4710,Abonelikler:840,'Araç ödemeleri':300,'Verilen Borç':300,'Diğer':50},{'Gelir - kyk':4000,'Gelir - iş':15250,'Gelir - harçlık':2425}],
  ['2026-10',{market:685,Beslenme:5665,'Ulaşım':650,'Bakım/Berber':400,Giyim:1800,Spor:300,'Gezi ve Etkinlikler':1650,Abonelikler:135,'Diğer':550},{'Gelir - kyk':4000,'Gelir - iş':3500,'Gelir - harçlık':4770}]
 ];
-function seedGecmis() {
-  var have = {}; S.tx.forEach(function (t) { if (t.key) have[t.key] = 1; });
-  var n = 0;
+/* ----- Excel açıklamaları: tarihli kalemler, notlar, borç defteri ----- */
+var G_H = 'hediye', G_GZ = 'Gezi ve Etkinlikler', G_BK = 'Bakım/Berber', G_AR = 'Araç ödemeleri', G_UL = 'Ulaşım', G_AB = 'Abonelikler';
+/* [ay, gün, Excel kategorisi, yeni kategori ('' = aynı), açıklama, tutar] */
+var GD_ROWS = [
+ ['2025-10',0,G_GZ,G_H,'hediye',340],
+ ['2025-11',0,G_GZ,G_H,'yusufa led hediyesi',400],
+ ['2025-11',0,'Spor','','fitness kayıt (ilk taksit)',2000],
+ ['2025-12',0,'Diğer',G_AR,'otopark galataport',60],
+ ['2026-01',0,G_GZ,G_H,'yusufa timsah',100],
+ ['2026-01',0,'Beslenme','','yusuf tantuni',350],['2026-01',0,'Beslenme','','şerife bacı konağı yemek',295],['2026-01',0,'Beslenme','','yusuflar market',145],
+ ['2026-01',0,G_BK,'','deodorant',150],['2026-01',0,G_BK,'','berber',400],
+ ['2026-01',0,G_AB,'','annem vodafone',265],
+ ['2026-02',18,G_BK,'','berber',400],
+ ['2026-02',0,'Spor','','cicibebe',180],['2026-02',0,'Spor','','6’lı whey paket',3040],['2026-02',0,'Spor','','ataşehir',490],['2026-02',0,'Spor','','spor son taksit',3000],
+ ['2026-03',26,'Giyim',G_H,'juve forma (hüseyine)',400],['2026-03',27,'Giyim',G_H,'forma (yusufa)',200],
+ ['2026-03',15,'Beslenme','','yusuflarda yatılı kajun sahuru',280],['2026-03',11,'Beslenme','','israfil tavuk',230],['2026-03',14,'Beslenme','','hüseyine kahve',90],['2026-03',14,'Beslenme','','hastane (hüseyin ameliyat) bakkal',100],
+ ['2026-03',18,G_UL,'','abonman',600],['2026-03',24,G_BK,'','berber',400],
+ ['2026-03',5,'Spor','','whey',485],['2026-03',8,'Spor','','halısaha',330],['2026-03',22,'Spor','','kreatin',180],
+ ['2026-03',7,G_GZ,'','101 cafe (oyun)',101],['2026-03',0,G_GZ,'','hüseyine bayram ziyareti',200],
+ ['2026-03',0,G_AB,'','youtube',50],['2026-03',0,G_AB,'','spotify',55],
+ ['2026-03',9,G_AR,'','hgs',500],['2026-03',0,'Diğer','','kitap',200],['2026-03',0,'Diğer','','type c şarj kablosu',260],
+ ['2026-04',2,'Beslenme','','dürümle',270],['2026-04',8,'Beslenme','','börek',100],['2026-04',7,'Beslenme','','kebap',180],['2026-04',11,'Beslenme','','börek',80],['2026-04',12,'Beslenme','','künefe',290],['2026-04',14,'Beslenme','','hüseyinlerde tavuk',230],['2026-04',25,'Beslenme','','börek',100],
+ ['2026-04',20,G_UL,'','abonman',600],['2026-04',17,G_BK,'','berber',400],
+ ['2026-04',3,'Giyim','','forma (3 tane)',1000],['2026-04',24,'Giyim','','forma (kendime)',400],['2026-04',24,'Giyim',G_H,'forma (kadire)',400],
+ ['2026-04',1,'Spor','','mustafanın ücret',80],['2026-04',2,'Spor','','ünv maç',200],['2026-04',7,'Spor','','çırpıcı',200],['2026-04',25,'Spor','','çırpıcı',215],
+ ['2026-04',5,G_AR,'','hgs',500],['2026-04',22,'Diğer','','çıktı',15],
+ ['2026-05',23,G_UL,'','abonman',630],['2026-05',15,G_BK,'','berber',400],['2026-05',20,'Spor','','topçuoğlu',300],
+ ['2026-06',1,'Beslenme','','dürümle',285],['2026-06',2,'Beslenme','','burger king',575],['2026-06',8,'Beslenme','','hassos dürüm',575],['2026-06',9,'Beslenme','','köfteci yusuf',400],['2026-06',10,'Beslenme','','nevada',235],['2026-06',13,'Beslenme','','burger yiyelim',340],['2026-06',16,'Beslenme','','doyuyo',820],['2026-06',18,'Beslenme','','şerife konak',210],['2026-06',20,'Beslenme','','çiğköfte',95],['2026-06',21,'Beslenme','','hot döner',280],
+ ['2026-06',0,G_UL,'','abonman',660],['2026-06',12,G_BK,'','traş',400],
+ ['2026-06',13,G_GZ,'','101 cafe (oyun)',110],['2026-06',22,G_GZ,'','zb sahil',180],
+ ['2026-07',0,'market','Beslenme','ilk maaşımla tatlı',840],
+ ['2026-07',0,'Beslenme','','eminönü mc',400],
+ ['2026-07',25,G_UL,'','abonman',700],['2026-07',6,G_BK,'','berber',400],['2026-07',3,'Giyim','','pb gömlek',1800],
+ ['2026-07',0,G_GZ,G_H,'hediye tabela',215],['2026-07',0,G_GZ,G_H,'hüseyine süpürge',450],
+ ['2026-07',0,G_AB,'','1 yıllık microsoft onedrive',780],
+ ['2026-08',2,'Beslenme','','burger yiyelim (ilk maaşı ıslatma)',2170],['2026-08',9,'Beslenme','','hassos',600],['2026-08',15,'Beslenme','','dürümle',440],['2026-08',15,'Beslenme','','tulumba',150],['2026-08',16,'Beslenme','','çiğköfte',330],['2026-08',16,'Beslenme','','tatlı',490],['2026-08',20,'Beslenme','','kola',150],['2026-08',20,'Beslenme','','döner',320],['2026-08',21,'Beslenme','','abimlere tatlı',570],['2026-08',23,'Beslenme','','agalarla burger',465],['2026-08',25,'Beslenme','','mc',360],['2026-08',29,'Beslenme','','hassos',550],
+ ['2026-08',25,G_UL,'','abonman',660],['2026-08',1,G_BK,'','berber',400],
+ ['2026-08',16,'Giyim','','ayakkabı',4500],['2026-08',16,'Giyim','','t-shirt',700],['2026-08',29,'Giyim','','pantolon',700],['2026-08',29,'Giyim','','t-shirt',700],
+ ['2026-08',0,G_GZ,'','şönil',375],['2026-08',0,G_GZ,'','ayna',150],['2026-08',0,G_GZ,'','steam oyun',215],
+ ['2026-08',0,G_AB,'','youtube',55],['2026-08',0,G_AR,'','hgs',500],
+ ['2026-09',1,'Beslenme','','döner',475],['2026-09',7,'Beslenme','','çiğköfte',340],['2026-09',15,'Beslenme','','pilav',460],['2026-09',20,'Beslenme','','kebap',200],['2026-09',21,'Beslenme','','dürümle',285],['2026-09',24,'Beslenme','','burger',300],['2026-09',26,'Beslenme','','döner',225],['2026-09',28,'Beslenme','','popeyes',255],['2026-09',29,'Beslenme','','nevada',275],['2026-09',29,'Beslenme','','çiğköfte',140],
+ ['2026-09',0,G_UL,'','burcuya',100],['2026-09',2,G_BK,'','berber',400],
+ ['2026-09',0,G_GZ,G_H,'çiçek',610],['2026-09',0,G_GZ,G_H,'bilal’e takı',1000],['2026-09',11,G_GZ,'','kocaeli (11-13 Eylül)',2120],['2026-09',0,G_GZ,G_H,'küpe',200],['2026-09',0,G_GZ,G_H,'burcuya',200],['2026-09',0,G_GZ,G_H,'burcuya doğum günü hediyesi',580],
+ ['2026-09',0,G_AB,'','youtube',80],['2026-09',0,G_AB,'','netflix',760],['2026-09',0,G_AR,'','otopark',300],['2026-09',0,'Diğer','','wc',50],
+ ['2026-10',0,'Beslenme','','burger mc',320],['2026-10',5,'Beslenme','','dürümle',575],['2026-10',6,'Beslenme','','hassos',120],['2026-10',8,'Beslenme','','mc',335],['2026-10',10,'Beslenme','','çorbacı',240],['2026-10',12,'Beslenme','','dürümle',350],['2026-10',13,'Beslenme','','mc',380],['2026-10',14,'Beslenme','','pilav',245],['2026-10',14,'Beslenme','','nevada',250],['2026-10',16,'Beslenme','','oses',280],['2026-10',17,'Beslenme','','coffening',480],['2026-10',17,'Beslenme','','mc',260],['2026-10',19,'Beslenme','','dürümle',285],['2026-10',29,'Beslenme','','mc',300],['2026-10',29,'Beslenme','','nevada',275],['2026-10',23,'Beslenme','','coffening',240],['2026-10',26,'Beslenme','','dürümle',285],
+ ['2026-10',27,G_UL,'','abonman',650],['2026-10',13,G_BK,'','berber',400],['2026-10',19,'Giyim','','giyim',1800],['2026-10',0,'Spor','','maç zb',300],
+ ['2026-10',0,G_GZ,G_H,'şönil, lego, çiçekçi, kutu, doğum günü pastası',1650],
+ ['2026-10',0,G_AB,'','youtube, spotify',135],['2026-10',0,'Diğer',G_BK,'saat kordon',100],['2026-10',0,'Diğer',G_H,'burcuya parfüm',450]
+];
+/* kalem yazılamayan ya da tutarı aşan kategorilerin Excel notları */
+var GD_NOTES = [
+ ['2025-10','Beslenme','döner, mossy, popeyes, köfteci, börek, üsküdar, yusuflar, kebap, eslab, köfte, dürüm'],['2025-10',G_UL,'vize'],['2025-10',G_BK,'diş dolgusu, berber'],['2025-10','Giyim','forma, pantolon'],['2025-10','Spor','zb maç x2 (Zeytinburnu halısaha)'],['2025-10',G_AB,'spotify, youtube'],['2025-10','Diğer','banka avans tahsilat, peçete, wc'],
+ ['2025-11','Beslenme','ünv. sinanla pilav, cafe, simit, patso, mossy, popeyes, israfil, yusuflar tantuni, sotapi'],['2025-11',G_UL,'1 basım'],['2025-11',G_BK,'berber'],['2025-11','Spor','mcköy, zb, paşşa, haliç (halısaha)'],['2025-11',G_AB,'spotify, youtube x2'],['2025-11','Diğer','wc, kk avans, su, peçete'],
+ ['2025-12','Beslenme','poğaça, çiğköfte, beşiktaş popeyes ve cafe, köfte, mossy, wtc cafe, künefe, merter eslab, çay, yusuf tantuni'],['2025-12',G_UL,'1 basım'],['2025-12',G_BK,'berber'],['2025-12','Spor','spor son taksit, gng maç'],['2025-12','Benzin','hüseyine'],['2025-12',G_AB,'youtube'],['2025-12','Diğer','wc, su'],
+ ['2026-01','Beslenme','mossy'],['2026-01','Spor','toz 480, kreatin 150, cicibebe 360, yulaf 70, kadirin günlük spor 200, ben ve kadire kreatin 530, spor üyeliği 6 ay uzatıldı (31 Ocak ilk taksit 4000)'],['2026-01',G_AB,'youtube, spotify'],['2026-01','Diğer','fotokopi'],
+ ['2026-02','Beslenme','yusuf tantuni 150, yusuflar pizza 180'],['2026-02',G_AB,'youtube'],
+ ['2026-03','Beslenme','ev ve benim ihtiyaçlar (3 Mart) ve diğerleri'],['2026-03',G_GZ,'kola (yusuflarda, 11 Mart)'],
+ ['2026-04',G_AB,'youtube, spotify'],
+ ['2026-05','Beslenme','yusuflarda tavuk 210 (elazığ maçı), dondurma 120, üsküdar cafe 355, börek 100, dondurma yusufla 120'],['2026-05','Giyim','forma'],['2026-05',G_AB,'2 aylık netflix, youtube, spotify'],
+ ['2026-06',G_AB,'youtube'],
+ ['2026-07','Beslenme','lahmacun (yusuf hastane, 9), mall burger/tatlı Burcu (11, 20), dürümle (30)'],['2026-07',G_AB,'youtube'],
+ ['2026-08',G_AB,'spotify'],
+ ['2026-09',G_UL,'abonman 1 tl']
+];
+/* gelir notları */
+var GD_INC = [
+ ['2025-12','Gelir - harçlık','anne 815, baba 990, nene 1270'],['2025-12','Gelir - iş','dükkan (27 Aralık)'],
+ ['2026-01','Gelir - ibb burs','ibb ilk taksit'],['2026-01','Gelir - harçlık','anane 1525, baba 500'],
+ ['2026-02','Gelir - harçlık','baba 915, anne 70, anane 1085, ahmet 220'],
+ ['2026-03','Gelir - ibb burs','ibb son taksit'],
+ ['2026-04','Gelir - harçlık','anne 635, baba 900, anane 200'],
+ ['2026-05','Gelir - harçlık','anne 730, baba 745, anane 100, gso 1285, bayram 140'],
+ ['2026-06','Gelir - harçlık','anne 350, baba 1300, anane 1400'],
+ ['2026-07','Gelir - harçlık','anne 250, baba 990, anane 600, ahmet 200'],
+ ['2026-08','Gelir - iş','martı'],['2026-08','Gelir - harçlık','baba 8000, anane 1000, uğur 180'],
+ ['2026-09','Gelir - iş','martı 13750 + lig maçı galibiyet primi 1500'],['2026-09','Gelir - harçlık','anne 325, baba 600, anane 1400, onur 100'],
+ ['2026-10','Gelir - iş','martı'],['2026-10','Gelir - harçlık','anne 650, baba 3000, anane 1000, zeyrek 120']
+];
+/* borç defteri: v = verdim, a = geri aldım, b = borç aldım, p = borcumu ödedim */
+var GD_DEBT = [
+ ['2025-10',15,'kadir','v',400],['2025-10',15,'kadir','a',400],
+ ['2025-11',15,'kadir','v',130],['2025-11',15,'kadir','a',130],['2025-11',15,'anne','v',500],['2025-11',15,'anne','a',500],['2025-11',15,'hüseyin','v',450],['2025-11',15,'hüseyin','a',450],
+ ['2025-12',15,'kadir','v',360],['2025-12',15,'kadir','a',360],['2025-12',15,'yusuf','b',700],['2025-12',15,'yusuf','p',700],['2025-12',15,'kadir','b',400],['2025-12',15,'kadir','p',400],
+ ['2026-01',15,'kadir','v',100],['2026-01',15,'kadir','a',100],['2026-01',15,'yusuf','v',295],['2026-01',15,'yusuf','a',295],['2026-01',15,'hüseyin','v',295],['2026-01',16,'hüseyin','b',530],['2026-01',17,'hüseyin','p',530],
+ ['2026-02',15,'hüseyin','v',3405],['2026-02',20,'hüseyin','a',1500],['2026-02',15,'kadir','v',500],
+ ['2026-03',15,'hüseyin','a',2200],['2026-03',15,'kadir','a',500],['2026-03',15,'kadir','v',970],['2026-03',16,'kadir','a',970],['2026-03',15,'hüseyin','b',200],
+ ['2026-04',15,'hüseyin','p',200],
+ ['2026-05',18,'hüseyin','v',1000],['2026-06',15,'hüseyin','a',1000],
+ ['2026-07',15,'kadir','b',850],['2026-07',16,'kadir','p',850],
+ ['2026-09',25,'hüseyin','v',300],['2026-10',15,'hüseyin','a',300]
+];
+function gdDate(m, d) { return m + '-' + ('0' + (d || 15)).slice(-2); }
+function gdBuild() {
+  var out = [], bad = [];
   GECMIS.forEach(function (m) {
-    ['e', 'g'].forEach(function (kind, ki) {
-      var o = m[ki + 1];
-      Object.keys(o).forEach(function (cat) {
-        var key = 'gecmis|' + m[0] + '|' + cat; if (have[key]) return;
-        S.tx.push({ id: uid(), date: m[0] + '-15', desc: (key === 'gecmis|2026-03|Gelir - harçlık' ? 'Excel özeti (7.300 ₺ gram altın hariç)' : cat === 'Verilen Borç' ? 'Excel özeti (borç)' : 'Excel özeti'), label: '', amt: kind === 'e' ? -o[cat] : o[cat], cat: cat, src: 'diger', manual: true, at: 0, key: key });
-        n++;
-      });
+    var ym = m[0], e = m[1], g = m[2];
+    Object.keys(e).forEach(function (cat) {
+      if (cat === 'Verilen Borç') return;
+      var rows = GD_ROWS.filter(function (r) { return r[0] === ym && r[2] === cat; }), note = (GD_NOTES.filter(function (n) { return n[0] === ym && n[1] === cat; })[0] || [])[2] || '';
+      var sum = 0; rows.forEach(function (r, i) { sum += r[5]; out.push({ date: gdDate(ym, r[1]), desc: r[4], amt: -r[5], cat: r[3] || cat, key: 'gdet|' + ym + '|' + cat + '|' + i }); });
+      var rest = Math.round((e[cat] - sum) * 100) / 100;
+      if (rest < -0.5) bad.push(ym + ' ' + cat);
+      if (rest > 0.5) out.push({ date: gdDate(ym, 0), desc: note ? (rows.length ? note + ' (açıklamasız tutar)' : note) : (rows.length ? 'açıklamasız' : 'Excel özeti'), amt: -rest, cat: cat, key: 'gecmis|' + ym + '|' + cat });
+    });
+    Object.keys(g).forEach(function (cat) {
+      var n = (GD_INC.filter(function (x) { return x[0] === ym && x[1] === cat; })[0] || [])[2];
+      out.push({ date: gdDate(ym, 0), desc: (cat === 'Gelir - harçlık' && ym === '2026-03') ? 'Excel özeti (7.300 ₺ gram altın hariç): baba 1215, anne 340, anane 1000, ahmet 270, bayram 500' : (n || 'Excel özeti'), amt: g[cat], cat: cat, key: 'gecmis|' + ym + '|' + cat });
     });
   });
-  save(); render(); toast(n ? n + ' kayıt eklendi (Ekim 2025 – Ekim 2026)' : 'Geçmiş aylar zaten ekli');
+  GD_DEBT.forEach(function (b, i) {
+    var v = b[3] === 'v' || b[3] === 'a';
+    out.push({ date: gdDate(b[0], b[1]), desc: b[2] + ' (geçmiş)', amt: (b[3] === 'v' || b[3] === 'p') ? -b[4] : b[4], cat: v ? 'Verilen Borç' : 'Aldığım Borç', key: 'gb|' + i });
+  });
+  out.bad = bad; return out;
+}
+function seedGecmis(sessiz) {
+  var rows = gdBuild(), n = 0;
+  S.tx = S.tx.filter(function (t) { var k = String(t.key || ''); return !(k.indexOf('gecmis|') === 0 || k.indexOf('gdet|') === 0 || k.indexOf('gb|') === 0); });
+  rows.forEach(function (r) { S.tx.push({ id: uid(), date: r.date, desc: r.desc, label: '', amt: r.amt, cat: r.cat, src: 'diger', manual: true, at: 0, key: r.key }); n++; });
+  S.gdet = 1; save(); render();
+  toast(sessiz ? 'Geçmiş aylar Excel açıklamalarıyla güncellendi' : n + ' kayıt hazır (Ekim 2025 – Ekim 2026)');
 }
 
 
@@ -1557,6 +1670,7 @@ lockLoad();
   });
   if (LOCK) lockShow('enter');
 })();
+setTimeout(function () { if (!S.gdet && S.tx.some(function (t) { return String(t.key || '').indexOf('gecmis|') === 0; })) seedGecmis(true); }, 700);
 applyUI();
 MONTH = mk(todayStr());
 (function pickMonth() { if (S.tx.length) { var ms = S.tx.map(function (t) { return mk(t.date); }).sort(); if (!S.tx.some(function (t) { return mk(t.date) === MONTH; })) MONTH = ms[ms.length - 1]; } })();
