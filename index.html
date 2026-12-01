@@ -48,8 +48,33 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .mnav button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 .mnav button:active{background:var(--soft)}
 .mnav span{min-width:104px;text-align:center;font-weight:600}
-.card{background:var(--surface);border-radius:16px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
-.card h2{font:600 13px var(--font-body);margin:0 0 12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.card{background:var(--surface);border-radius:20px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font:600 15px var(--font-display);margin:0 0 14px;color:var(--ink);letter-spacing:0}
+.kpi .k1 small,.kpi .k2 small,.tile small{display:block;color:var(--muted);font-size:12px}
+.kpi .k1 b{display:block;font:700 34px/1.1 var(--font-display);margin:4px 0 10px}
+.chip{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;background:var(--soft);color:var(--muted)}
+.chip.good{background:color-mix(in srgb,var(--pos) 16%,var(--surface));color:var(--pos)}
+.chip.bad{background:color-mix(in srgb,var(--neg) 16%,var(--surface));color:var(--neg)}
+.kpi .k2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.kpi .k2 b{font:600 18px var(--font-display)}
+.rb{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;margin:11px 0;font-size:13px}
+.rb .tr2{height:10px;background:var(--soft);border-radius:6px;overflow:hidden}
+.rb .tr2 i{display:block;height:100%;border-radius:6px}
+.rb b{font:600 13px var(--font-display);text-align:right;min-width:56px}
+.dl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.dl:first-of-type{border-top:0}
+.dl b{font:600 14px var(--font-display)}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--surface);border-radius:16px;padding:13px 12px;box-shadow:var(--shadow);min-width:0}
+.tile b{display:block;font:600 15px var(--font-display);margin-top:3px;overflow-wrap:anywhere}
+.tile em{display:block;font-style:normal;color:var(--muted);font-size:11.5px;margin-top:2px}
+details.card>summary{cursor:pointer;font:600 15px var(--font-display);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::after{content:'▾';color:var(--muted)}
+details.card[open]>summary::after{content:'▴'}
+details.card[open]>summary{margin-bottom:12px}
+.hero{background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 72%,#000))}
+.tx{border-radius:16px}
+.catrow{padding:12px 0}
 .hero{background:var(--accent);color:var(--accent-ink);padding:20px 18px 16px}
 .hero small{opacity:.8;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .hero .big{font:700 38px/1.1 var(--font-display);margin:4px 0 14px}
@@ -343,7 +368,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 19, KEY = 'butcem.v1';
+var VER = 20, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -442,8 +467,14 @@ function balances() {
     if (t.src === 'nakit' && after(t, n)) nak += t.amt;
     if (t.src === 'garanti' && t.cat === 'Nakit Geçişi' && after(t, n)) nak += -t.amt;
   });
-  var m = S.manual;
-  return { garanti: gar, ziraat: m.ziraat, nakit: nak, yatirim: m.yatirim, istanbulkart: m.istanbulkart, total: gar + m.ziraat + nak + m.yatirim + m.istanbulkart };
+  var m = S.manual, ma = S.manualAt || {}, zi = m.ziraat || 0, ik = m.istanbulkart || 0;
+  S.tx.forEach(function (t) {
+    var w = t.accAt || t.at || 0;
+    if (t.acct === 'ziraat' && w > (ma.ziraat || 0)) zi += t.amt;
+    if (t.acct === 'istanbulkart' && w > (ma.istanbulkart || 0)) ik += t.amt;
+  });
+  zi = Math.round(zi * 100) / 100; ik = Math.round(ik * 100) / 100;
+  return { garanti: gar, ziraat: zi, nakit: nak, yatirim: m.yatirim || 0, istanbulkart: ik, total: gar + zi + nak + (m.yatirim || 0) + ik };
 }
 function monthDiff(m, base) { var p = m.split('-').map(Number), q = base.split('-').map(Number); return (p[0] - q[0]) * 12 + (p[1] - q[1]); }
 /* O ayın gerçek hareketleri + taksitlerin o aya düşen payı */
@@ -469,28 +500,21 @@ function monthData(m) {
   return d;
 }
 function chipsFor(cat, items) {
-  if (cat === 'Verilen Borç') {
-    var people = {};
-    S.tx.forEach(function (t) { if (t.cat !== 'Verilen Borç') return; var a = (aliasOf(t) || 'kişi').split(' ')[0].toLocaleLowerCase('tr'); var p = people[a] = people[a] || { v: 0, al: 0, ay: false }; if (t.amt < 0) p.v -= t.amt; else p.al += t.amt; if (mk(t.date) === MONTH) p.ay = true; });
-    var DB = debtBook();
-    var c1 = Object.keys(people).filter(function (a) { return people[a].ay; }).map(function (a) {
-      var p = people[a], kal = p.v - p.al, nm = a.charAt(0).toLocaleUpperCase('tr') + a.slice(1);
-      var tail = p.al > 0 ? (kal > 0 ? ', ' + fmt0(p.al).replace(' ₺', '') + ' alındı, ' + fmt0(kal).replace(' ₺', '') + ' kaldı' : ', alındı') : '';
-      return '<span><b>' + esc(nm) + ' ' + Math.round(p.v) + '</b> verildi' + tail + '</span>';
+  if (cat === 'Verilen Borç' || cat === 'Aldığım Borç') {
+    var vb = cat === 'Verilen Borç', who = {}, ord = [];
+    S.tx.forEach(function (t) {
+      if (t.cat !== cat || mk(t.date) !== MONTH) return;
+      var a = personOf(t); if (!who[a]) { who[a] = { out: 0, back: 0 }; ord.push(a); }
+      if (t.amt < 0) who[a].out -= t.amt; else who[a].back += t.amt;
     });
-    Object.keys(DB).forEach(function (a) { if (DB[a].net >= 1 && !(people[a] && people[a].ay)) c1.push('<span><b>' + esc(cap(a)) + ' ' + Math.round(DB[a].net) + '</b> devreden, kaldı</span>'); });
-    return c1;
-  }
-  if (cat === 'Aldığım Borç') {
-    var pp = {};
-    S.tx.forEach(function (t) { if (t.cat !== 'Aldığım Borç') return; var a = personOf(t); var q = pp[a] = pp[a] || { al: 0, od: 0, ay: false }; if (t.amt > 0) q.al += t.amt; else q.od -= t.amt; if (mk(t.date) === MONTH) q.ay = true; });
-    var DB2 = debtBook();
-    var c2 = Object.keys(pp).filter(function (a) { return pp[a].ay; }).map(function (a) {
-      var q = pp[a], kal = q.al - q.od;
-      return '<span><b>' + esc(cap(a)) + ' ' + Math.round(q.al) + '</b> aldım' + (q.od > 0 ? ', ' + fmt0(q.od).replace(' ₺', '') + ' ödedim, ' + (kal > 0.5 ? fmt0(kal).replace(' ₺', '') + ' kaldı' : 'bitti') : '') + '</span>';
+    var res = [];
+    ord.forEach(function (a) {
+      var q = who[a], nm = cap(a);
+      var gave = vb ? q.out : q.back, ret = vb ? q.back : q.out;
+      if (gave > 0.5) res.push('<span><b>' + esc(nm) + ' ' + Math.round(gave) + '</b> ' + (vb ? 'verdim' : 'aldım') + '</span>');
+      if (ret > 0.5) res.push('<span><b>' + esc(nm) + ' ' + Math.round(ret) + '</b> ' + (vb ? 'geri aldım' : 'geri ödedim') + '</span>');
     });
-    Object.keys(DB2).forEach(function (a) { if (DB2[a].net <= -1 && !(pp[a] && pp[a].ay)) c2.push('<span><b>' + esc(cap(a)) + ' ' + Math.round(-DB2[a].net) + '</b> devreden, borcun var</span>'); });
-    return c2;
+    return res;
   }
   var g = {}, order = [];
   items.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).forEach(function (t) {
@@ -638,13 +662,13 @@ function renderOzet() {
   var dn = donut(d);
   if (dn) h += '<div class="card"><h2>Nereye harcadım</h2>' + dn + '</div>';
   var mx = Math.max.apply(null, EXP.map(function (k) { return Math.abs(d.cat[k] || 0); }).concat([1]));
-  h += '<div class="card"><h2>Harcamalar</h2>' + SIRA.map(function (k) {
+  h += '<div class="card"><h2>Harcamalar</h2>' + SIRA.filter(function (k) { return (d.cat[k] || 0) || (d.items[k] || []).length || OPEN[k]; }).map(function (k) {
     var v = d.cat[k] || 0, ch = v || (d.items[k] || []).length || isDebt(k) ? chipsFor(k, d.items[k] || []) : [], open = OPEN[k];
     return '<div class="catrow"><button class="h" data-open="' + esc(k) + '"><i class="dot" style="background:' + catColor(k) + '"></i><span class="n">' + esc(k) + '</span><span class="v num' + (v ? '' : ' z') + '">' + (v ? fmt(v) : '0,00 ₺') + '</span></button>' +
       (v ? '<div class="bar"><i data-w="' + Math.min(100, Math.abs(v) / mx * 100) + '" style="background:' + catColor(k) + '"></i></div>' : '') +
       (ch.length ? '<div class="pill"' + (open ? '' : ' style="display:none"') + '>' + ch.join('') + '</div>' : '') + '</div>';
   }).join('') + '</div>';
-  h += '<div class="card"><h2>Gelir</h2>' + INC_SIRA.map(function (k) {
+  h += '<div class="card"><h2>Gelir</h2>' + (INC_SIRA.filter(function (k) { return d.gelirCat[k]; }).length ? '' : '<p class="hint" style="margin:0">Bu ay gelir yok.</p>') + INC_SIRA.filter(function (k) { return d.gelirCat[k]; }).map(function (k) {
     var v = d.gelirCat[k] || 0, items = d.items[k] || [];
     var ch = items.map(function (t) { return '<span>' + dayOf(t.date) + (t.desc ? ' ' + esc(aliasOf(t)) : '') + ' <b>' + Math.round(t.amt) + '</b></span>'; });
     return '<div class="catrow"><div class="h"><i class="dot" style="background:var(--pos)"></i><span class="n">' + esc(k.replace('Gelir - ', '')) + '</span><span class="v num' + (v ? ' pos' : ' z') + '">' + (v ? fmt(v) : '0,00 ₺') + '</span></div>' + (ch.length ? '<div class="pill">' + ch.join('') + '</div>' : '') + '</div>';
@@ -653,8 +677,8 @@ function renderOzet() {
   h += taksitCard();
   h += '<div class="card"><h2>Hesaplar</h2><div class="bal">' + ACCOUNTS.map(function (a) {
     var auto = false, anc = a[0] === 'garanti' || a[0] === 'nakit';
-    return '<div class="r"><div class="l">' + a[1] + '<small>' + (a[0] === 'garanti' ? 'PDF yüklenince güncellenir, yanlışsa buraya yaz' : a[0] === 'nakit' ? 'otomatik hesaplanır, yanlışsa buraya yaz' : 'elle yaz') + '</small></div>' +
-      (anc ? '<input inputmode="decimal" data-anc="' + a[0] + '" value="' + String(Math.round(b[a[0]] * 100) / 100).replace('.', ',') + '" aria-label="' + a[1] + ' bakiyesi">' : '<input inputmode="decimal" data-man="' + a[0] + '" value="' + (S.manual[a[0]] || '').toString().replace('.', ',') + '" placeholder="0,00" aria-label="' + a[1] + ' bakiyesi">') + '</div>';
+    return '<div class="r"><div class="l">' + a[1] + '<small>' + (a[0] === 'garanti' ? 'PDF yüklenince güncellenir, yanlışsa buraya yaz' : a[0] === 'nakit' ? 'otomatik hesaplanır, yanlışsa buraya yaz' : (a[0] === 'ziraat' || a[0] === 'istanbulkart' ? 'harcamayla otomatik değişir, yanlışsa buraya yaz' : 'elle yaz')) + '</small></div>' +
+      (anc ? '<input inputmode="decimal" data-anc="' + a[0] + '" value="' + String(Math.round(b[a[0]] * 100) / 100).replace('.', ',') + '" aria-label="' + a[1] + ' bakiyesi">' : '<input inputmode="decimal" data-man="' + a[0] + '" value="' + (b[a[0]] || '').toString().replace('.', ',') + '" placeholder="0,00" aria-label="' + a[1] + ' bakiyesi">') + '</div>';
   }).join('') + '</div></div>';
   el.innerHTML = h;
   animateCharts(el);
@@ -747,37 +771,32 @@ function renderAnaliz() {
   var today = new Date(), ayMi = MONTH === mk(todayStr());
   var n = new Date(+MONTH.slice(0, 4), +MONTH.slice(5, 7), 0).getDate(), kesim = ayMi ? today.getDate() : n;
   function upTo(m) { var c = {}, t = 0; monthTx(m).forEach(function (x) { if (dayOf(x.date) > kesim || EXP.indexOf(x.cat) < 0 || HARIC.indexOf(x.cat) >= 0) return; c[x.cat] = (c[x.cat] || 0) - x.amt; t += -x.amt; }); return { c: c, t: t }; }
-  var cur = upTo(MONTH), prev = upTo(p), I = [];
+  var cur = upTo(MONTH), prev = upTo(p), h = '';
+  var gunluk = cur.t / Math.max(kesim, 1), delta = prev.t > 0 ? cur.t / prev.t - 1 : null;
+  h += '<div class="card kpi"><div class="k1"><small>' + monthName(MONTH) + ' harcaman</small><b class="num">' + fmt0(cur.t) + '</b>' +
+    (delta == null ? '<span class="chip">Geçen ay verisi yok</span>' : '<span class="chip ' + (delta <= 0 ? 'good' : 'bad') + '">' + (delta <= 0 ? '▼' : '▲') + ' %' + Math.round(Math.abs(delta) * 100) + ' geçen aya göre</span>') +
+    '</div><div class="k2"><div><small>Günlük ortalama</small><b class="num">' + fmt0(gunluk) + '</b></div><div><small>' + (ayMi ? 'Ay sonu tahmini' : 'Gelirine oranı') + '</small><b class="num">' + (ayMi ? fmt0(gunluk * n) : (d.gelir > 0 ? '%' + Math.round(d.analiz / d.gelir * 100) : '-')) + '</b></div></div>' +
+    (prev.t > 0 && ayMi ? '<div class="hint" style="margin:10px 0 0">Geçen ayın aynı gününe kadarki harcamayla kıyaslandı.</div>' : '') + '</div>';
+  var top = Object.keys(cur.c).filter(function (k) { return cur.c[k] > 0; }).sort(function (a, b) { return cur.c[b] - cur.c[a]; }).slice(0, 5);
+  if (top.length) h += '<div class="card"><h2>En çok harcadığın yerler</h2>' + top.map(function (k) { return '<div class="rb"><span>' + esc(k) + '</span><div class="tr2"><i style="width:' + Math.round(cur.c[k] / cur.c[top[0]] * 100) + '%;background:' + catColor(k) + '"></i></div><b>' + fmt0(cur.c[k]) + '</b></div>'; }).join('') + '</div>';
   if (prev.t > 0) {
-    var pct = Math.round(Math.abs(cur.t - prev.t) / prev.t * 100);
-    I.push(['Geçen ayla kıyas' + (ayMi ? ' (ilk ' + kesim + ' gün)' : ''), fmt0(cur.t) + ' (geçen ay ' + fmt0(prev.t) + '). ' + (cur.t < prev.t ? 'Geçen aydan %' + pct + ' daha az harcadın, iyi gidiyorsun.' : cur.t > prev.t ? 'Geçen aydan %' + pct + ' daha fazla harcadın.' : 'Geçen ayla aynı.')]);
-  } else I.push(['Geçen ayla kıyas', 'Geçen ay için veri yok. Bu ay: ' + fmt0(cur.t) + ' (borç ve yatırım hariç). Önceki ayın PDF\'ini de yüklersen kıyas görünür.']);
-  var top = Object.keys(cur.c).filter(function (k) { return cur.c[k] > 0; }).sort(function (a, b) { return cur.c[b] - cur.c[a]; }).slice(0, 3);
-  I.push(['En çok harcanan', top.length ? top.map(function (k) { return esc(k) + ' ' + fmt0(cur.c[k]) + ' (%' + Math.round(cur.c[k] / cur.t * 100) + ')'; }).join(', ') : '-']);
-  if (prev.t > 0) {
-    var dl = Object.keys(Object.assign({}, cur.c, prev.c)).map(function (k) { return [k, (cur.c[k] || 0) - (prev.c[k] || 0)]; });
-    var art = dl.filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2).map(function (x) { return esc(x[0]) + ' +' + fmt0(x[1]); });
-    var az = dl.filter(function (x) { return x[1] < 0; }).sort(function (a, b) { return a[1] - b[1]; }).slice(0, 2).map(function (x) { return esc(x[0]) + ' ' + fmt0(x[1]); });
-    I.push(['Kategori değişimi', 'Artan: ' + (art.join(', ') || '-') + '. Azalan: ' + (az.join(', ') || '-') + '.']);
+    var dl = Object.keys(Object.assign({}, cur.c, prev.c)).map(function (k) { return [k, (cur.c[k] || 0) - (prev.c[k] || 0)]; }).filter(function (x) { return Math.abs(x[1]) >= 50; }).sort(function (a, b) { return Math.abs(b[1]) - Math.abs(a[1]); }).slice(0, 4);
+    if (dl.length) h += '<div class="card"><h2>Geçen aya göre değişenler</h2>' + dl.map(function (x) { return '<div class="dl"><span>' + esc(x[0]) + '</span><b class="' + (x[1] > 0 ? 'neg' : 'pos') + '">' + (x[1] > 0 ? '▲ +' : '▼ ') + fmt0(x[1]) + '</b></div>'; }).join('') + '</div>';
   }
-  var gunluk = cur.t / Math.max(kesim, 1);
-  I.push(['Günlük ortalama', fmt0(gunluk) + (ayMi ? ' · bu hızla ay sonu tahmini ' + fmt0(gunluk * n) : '')]);
   var big = null, places = {};
   monthTx(MONTH).forEach(function (t) {
     if (EXP.indexOf(t.cat) < 0 || HARIC.indexOf(t.cat) >= 0 || t.amt >= 0) return;
     var nm = aliasOf(t) || t.cat; if (!big || -t.amt > big.v) big = { v: -t.amt, nm: nm, day: dayOf(t.date) };
     var pl = places[nm] = places[nm] || { n: 0, v: 0 }; pl.n++; pl.v += -t.amt;
   });
-  I.push(['En büyük harcama', big ? fmt0(big.v) + ' · ' + esc(big.nm) + ' (ayın ' + big.day + '\'i)' : '-']);
   var sik = Object.keys(places).filter(function (k) { return places[k].n >= 2; }).sort(function (a, b) { return places[b].n - places[a].n; })[0];
-  I.push(['En sık gittiğin yer', sik ? esc(sik) + ': ' + places[sik].n + ' kez, toplam ' + fmt0(places[sik].v) : '-']);
-  I.push(['Gelire oranı', d.gelir > 0 ? 'Gelirinin %' + Math.round(d.analiz / d.gelir * 100) + '\'ini harcadın (borç ve yatırım hariç).' : 'Bu ay gelir hareketi yok.']);
-  var h = inflCards() + '<div class="card"><h2>' + monthName(MONTH) + ' · günlük harcama</h2>' + dailyBars(MONTH, d) + '</div>';
+  h += '<div class="tiles"><div class="tile"><small>En büyük</small><b>' + (big ? fmt0(big.v) : '-') + '</b><em>' + (big ? esc(big.nm) : '') + '</em></div>' +
+    '<div class="tile"><small>En sık yer</small><b>' + (sik ? esc(sik) : '-') + '</b><em>' + (sik ? places[sik].n + ' kez' : '') + '</em></div>' +
+    '<div class="tile"><small>Gelire oran</small><b>' + (d.gelir > 0 ? '%' + Math.round(d.analiz / d.gelir * 100) : '-') + '</b><em>borç/yatırım hariç</em></div></div>';
+  h += inflCards() + '<div class="card"><h2>Günlük harcama</h2>' + dailyBars(MONTH, d) + '</div>';
   var mb = monthsBars(); if (mb) h += '<div class="card"><h2>Aylara göre</h2>' + mb + '</div>';
-  h += '<div class="card"><h2>Yorumlar</h2><div class="ins">' + I.map(function (r) { return '<div><small>' + r[0] + '</small>' + r[1] + '</div>'; }).join('') + '</div></div>';
   el.innerHTML = h; animateCharts(el);
 }
-
 function renderAyar() {
   var el = document.getElementById('v-ayar'), n = S.anchors.nakit;
   var h = '<div class="card"><h2>Görünüm</h2><div class="seg" style="margin-bottom:12px">' +
@@ -787,16 +806,16 @@ function renderAyar() {
   h += '<div class="card"><h2>Bakiyeler</h2><div class="bal">' +
     '<div class="r"><div class="l">Nakit (şu an elimdeki)<small>Bir kez yaz, sonrası otomatik</small></div><input inputmode="decimal" id="nakitset" value="' + String(Math.round(balances().nakit * 100) / 100).replace('.', ',') + '" aria-label="Nakit bakiye"></div>' +
     '<div class="r"><div class="l">Garanti<small>PDF yüklenmeden önce elle düzeltmek için</small></div><input inputmode="decimal" id="garset" value="' + (S.anchors.garanti ? String(Math.round(balances().garanti * 100) / 100).replace('.', ',') : '') + '" placeholder="0,00" aria-label="Garanti bakiye"></div>' +
-    '<div class="r"><div class="l">Ziraat<small>Elle yaz</small></div><input inputmode="decimal" id="zirset" value="' + (S.manual.ziraat ? String(S.manual.ziraat).replace('.', ',') : '') + '" placeholder="0,00" aria-label="Ziraat bakiye"></div>' +
-    '<div class="r"><div class="l">İstanbulkart<small>Elle yaz</small></div><input inputmode="decimal" id="ikset" value="' + (S.manual.istanbulkart ? String(S.manual.istanbulkart).replace('.', ',') : '') + '" placeholder="0,00" aria-label="İstanbulkart bakiye"></div></div>' +
+    '<div class="r"><div class="l">Ziraat<small>Harcamayla otomatik değişir</small></div><input inputmode="decimal" id="zirset" value="' + (balances().ziraat ? String(balances().ziraat).replace('.', ',') : '') + '" placeholder="0,00" aria-label="Ziraat bakiye"></div>' +
+    '<div class="r"><div class="l">İstanbulkart<small>Harcamayla otomatik değişir</small></div><input inputmode="decimal" id="ikset" value="' + (balances().istanbulkart ? String(balances().istanbulkart).replace('.', ',') : '') + '" placeholder="0,00" aria-label="İstanbulkart bakiye"></div></div>' +
     '<div class="row2"><button class="btn" data-act="savebal">Kaydet</button></div></div>';
   h += '<div class="card"><h2>PDF</h2><p class="hint" style="margin:0 0 10px">Garanti\'den indirdiğin hesap hareketleri PDF\'i. Aynı hareketler tekrar yüklenirse çift kayıt olmaz.</p><button class="btn block" data-act="pdf">PDF yükle</button></div>';
   h += '<div class="card"><h2>Kurallarım</h2><p class="hint" style="margin:0 0 6px">Kural: bir yeri (örn. MC → Beslenme) bir kez öğretince bir daha sormadan o kategoriye atar. “Hep sor” dersen önerir ama her seferinde sana sorar; kişilere giden paralar için ideal. Dahili ' + DEF.length + ' hazır kural da var.</p><div class="list">' +
     ((S.rules || []).length ? S.rules.map(function (r, i) { return '<div class="it"><span>' + esc(r.k) + ' <small>→ ' + esc(r.cat) + '</small></span><span style="display:flex;gap:6px;flex:none"><button class="btn ghost" style="padding:6px 10px" data-askrule="' + i + '">' + ((r.ask === undefined ? isDebt(r.cat) : r.ask) ? 'Hep sor' : 'Otomatik') + '</button><button class="btn ghost" style="padding:6px 10px" data-delrule="' + i + '">Sil</button></span></div>'; }).join('') : '<div class="it"><small>Henüz kendi kuralın yok.</small></div>') + '</div></div>';
   h += '<div class="card"><h2>Bulut yedek (Google Sheet)</h2><p class="hint" style="margin:0 0 10px">Her değişiklikte verilerin kendiliğinden Google Sheet\'ine kaydolur. Uygulamayı silsen bile buradan geri yüklersin.</p><input class="field" id="c-url" placeholder="Web uygulaması adresi (https://script.google.com/...)" value="' + esc((cloudLoad() || {}).url || '') + '"><input class="field" id="c-key" placeholder="Anahtar" value="' + esc((cloudLoad() || {}).key || '') + '" style="margin-top:8px"><div class="hint" id="cstat" style="margin-top:8px"></div><div class="row2"><button class="btn" data-act="cconnect">Kaydet</button><button class="btn ghost" data-act="cnow">Şimdi yedekle</button></div><div class="row2" style="margin-top:8px"><button class="btn ghost" data-act="cpull">Buluttan yükle</button></div><div id="cbox"></div></div>';
   h += '<div class="card"><h2>Yedek</h2><p class="hint" style="margin:0 0 10px">Veri sadece bu telefonda durur. Düzenli yedek al, yeni cihaza buradan geçersin.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="backup">Yedeği kopyala</button><button class="btn ghost" data-act="restore">Yedekten yükle</button></div><div id="restorebox"></div></div>';
-  h += '<div class="card"><h2>Veri</h2><p class="hint" style="margin:0 0 10px">Excel veya Sheet’te elle girdiğin harcama, gelir ve bakiyeleri bir kez ekler. Tekrar basarsan çift kayıt olmaz.</p><button class="btn block" data-act="seed" style="margin-bottom:10px">Excel’deki verileri ekle</button><button class="btn ghost block" data-act="gece" style="margin-bottom:10px">28 Kasım künefe, maç ve hediye kayıtlarını düzelt</button><button class="btn ghost block" data-act="gecmis" style="margin-bottom:10px">Geçmiş 13 ayı Excel açıklamalarıyla ekle / güncelle</button><p class="hint" style="margin:-2px 0 10px">Excel’deki kategori toplamları, tarihi ve tutarı yazılı kalemler (ör. “12 künefe 290”) ve eski borçların verildi/alındı kayıtları eklenir. Tekrar basarsan aynı kayıtlar yenilenir, çift kayıt olmaz.</p><div class="row2" style="margin-top:0"><button class="btn ghost" data-act="demo">Örnek veri</button><button class="btn danger" data-act="wipe">Tüm veriyi sil</button></div></div>';
   h += '<div class="card"><h2>Uygulama</h2><p class="hint" style="margin:0 0 10px">Sürüm <b>' + VER + '</b>. Eski bir ekran görüyorsan aşağıdaki düğmeye bas; yeni sürüm indirilir (verilerin silinmez).</p><button class="btn ghost block" data-act="upd">Güncellemeyi kontrol et / yenile</button></div>';
+  h += '<div class="card"><h2>Tüm verileri sil</h2><p class="hint" style="margin:0 0 10px">Bu telefondaki tüm kayıtları siler. Bulut yedeğin varsa oradan geri yükleyebilirsin.</p><button class="btn danger block" data-act="wipe">Tüm veriyi sil</button></div>';
   el.innerHTML = h; cloudStatus();
 }
 
@@ -1203,13 +1222,13 @@ function inflCards() {
   var hg = hB / hA - 1, hreal = (1 + hg) / (1 + infl3) - 1, gg = gB / gA - 1, greal = (1 + gg) / (1 + infl3) - 1;
   var per = function (arr) { return monthName(arr[0].m).split(' ')[0].slice(0, 3) + ' ' + arr[0].m.slice(2, 4) + ' – ' + monthName(arr[arr.length - 1].m).split(' ')[0].slice(0, 3) + ' ' + arr[arr.length - 1].m.slice(2, 4); };
   var lastName = monthName(D.last.m);
-  // özet kartı
-  h += '<div class="card"><h2>Enflasyona göre durumun</h2><div class="ins">' +
-    '<div><small>Fiyatlar (TÜİK)</small>' + monthName(w[0].m) + ' → ' + lastName + ' arasında genel fiyatlar <b>%' + (inflTot * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + '</b> arttı.</div>' +
-    '<div><small>Harcaman · ' + per(A) + ' ort. → ' + per(B) + ' ort.</small>' + fmt0(hA) + ' → ' + fmt0(hB) + ' (' + pct(hg) + '). Aynı dönemde fiyatlar ' + pct(infl3) + ' arttı. <b class="' + (hreal > 0.03 ? 'neg' : hreal < -0.03 ? 'pos' : '') + '">Gerçekte ' + (Math.abs(hreal) < 0.03 ? 'yaklaşık aynı harcıyorsun' : 'harcaman ' + pct(hreal) + ' ' + (hreal > 0 ? 'arttı' : 'azaldı')) + '.</b></div>' +
-    '<div><small>Gelirin</small>' + fmt0(gA) + ' → ' + fmt0(gB) + ' (' + pct(gg) + '). <b class="' + (greal < -0.03 ? 'neg' : greal > 0.03 ? 'pos' : '') + '">' + (Math.abs(greal) < 0.03 ? 'Gelirin enflasyonla aşağı yukarı aynı hızda.' : greal < 0 ? 'Gelirin enflasyonun gerisinde kaldı, satın alma gücün ' + pct(greal) + '.' : 'Gelirin enflasyonu geçti, satın alma gücün ' + pct(greal) + '.') + '</b></div>' +
-    '<div><small>Reel bakış</small>' + monthName(w[0].m) + ' ayında harcadığın ' + fmt0(w[0].h) + ', ' + lastName + ' fiyatlarıyla ' + fmt0(w[0].hr) + ' eder.</div></div>' +
-    '<p class="hint" style="margin:10px 0 0">Aylık harcamalar oynak olduğu için ilk ve son ' + n + ' ayın ortalaması kıyaslandı. Borç verme ve yatırım dahil değil. Eski aylar Excel özetlerinden gelir.</p></div>';
+  var mxp = Math.max(Math.abs(infl3), Math.abs(hg), Math.abs(gg), 0.01);
+  var vh = hreal > 0.03 ? ['bad', 'Harcaman enflasyondan hızlı arttı'] : hreal < -0.03 ? ['good', 'Harcaman enflasyonun altında kaldı'] : ['', 'Harcaman enflasyonla aynı hızda'];
+  var vg = greal < -0.03 ? ['bad', 'Gelirin enflasyonun gerisinde'] : greal > 0.03 ? ['good', 'Gelirin enflasyonu geçti'] : ['', 'Gelirin enflasyonla aynı hızda'];
+  function rbar(lbl, v, col) { return '<div class="rb"><span>' + lbl + '</span><div class="tr2"><i style="width:' + Math.max(3, Math.round(Math.abs(v) / mxp * 100)) + '%;background:' + col + '"></i></div><b>' + pct(v) + '</b></div>'; }
+  h += '<div class="card"><h2>Enflasyona karşı durumun</h2>' + rbar('Fiyatlar', infl3, 'var(--muted)') + rbar('Harcaman', hg, 'var(--neg)') + rbar('Gelirin', gg, 'var(--pos)') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><span class="chip ' + vh[0] + '">' + vh[1] + '</span><span class="chip ' + vg[0] + '">' + vg[1] + '</span></div>' +
+    '<div class="hint" style="margin:12px 0 0">İlk ' + n + ' ay ortalaması ile son ' + n + ' ay ortalaması (' + per(A) + ' → ' + per(B) + '). Fiyat verisi: TÜİK. ' + lastName + ' fiyatlarıyla ' + monthName(w[0].m) + ' harcaman ' + fmt0(w[0].hr) + ' eder.</div></div>';
   // grafik: nominal çubuk + sabit fiyat çizgisi
   var W = 320, H = 170, pb = 22, pt = 10, ph = H - pb - pt, bw = (W - 20) / w.length, mx = Math.max.apply(null, w.map(function (r) { return Math.max(r.h, r.hr); })) || 1, pts = [];
   var svg = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Aylık harcama ve sabit fiyatla harcama"><line x1="10" x2="' + (W - 10) + '" y1="' + (pt + ph) + '" y2="' + (pt + ph) + '" stroke="var(--line)"/>';
@@ -1220,19 +1239,19 @@ function inflCards() {
     svg += '<text x="' + (x + bw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + monthName(r.m).split(' ')[0].slice(0, 3) + '</text>';
   });
   svg += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' + pts.map(function (p) { return '<circle cx="' + p.split(',')[0] + '" cy="' + p.split(',')[1] + '" r="3" fill="var(--accent)"/>'; }).join('') + '</svg>';
-  h += '<div class="card"><h2>Harcama: o günkü para ve ' + esc(lastName) + ' parası</h2>' + svg + '<div class="legend" style="grid-auto-flow:column;justify-content:start;gap:16px;margin-top:6px"><div><i style="background:var(--neg)"></i>O ayın harcaması</div><div><i style="background:var(--accent)"></i>' + esc(lastName) + ' fiyatlarıyla</div></div><p class="hint" style="margin:8px 0 0">Çizgi çubukların üstündeyse, eskiden harcadığın para bugün daha fazla eder. Çizgi aşağı iniyorsa gerçekte daha az harcıyorsun.</p></div>';
+  h += '<div class="card"><h2>Aylık harcama (çubuk) ve güncel fiyatla (çizgi)</h2>' + svg + '<div class="legend" style="grid-auto-flow:column;justify-content:start;gap:16px;margin-top:6px"><div><i style="background:var(--neg)"></i>O ayın harcaması</div><div><i style="background:var(--accent)"></i>' + esc(lastName) + ' fiyatlarıyla</div></div></div>';
   // kategori tablosu
   var cats = SIRA.filter(function (c) { return HARIC.indexOf(c) < 0; }).map(function (c) { var a = avg(A, function (r) { return r.cat[c] || 0; }), b = avg(B, function (r) { return r.cat[c] || 0; }); return { c: c, a: a, b: b }; }).filter(function (x) { return x.a > 0 || x.b > 0; }).sort(function (x, y) { return y.b - x.b; }).slice(0, 9);
-  h += '<div class="card"><h2>Kategori bazında (' + per(A) + ' ort. → ' + per(B) + ' ort.)</h2><div class="tbl">' + cats.map(function (x) {
+  h += '<details class="card"><summary>Kategori bazında enflasyon</summary><div class="tbl">' + cats.map(function (x) {
     var g = x.a > 0 ? x.b / x.a - 1 : null, rl = g == null ? null : (1 + g) / (1 + infl3) - 1, tag = rl == null ? 'yeni' : rl > 0.05 ? 'enflasyondan hızlı' : rl < -0.05 ? 'enflasyonun altında' : 'enflasyon kadar', cl = rl == null ? '' : rl > 0.05 ? 'neg' : rl < -0.05 ? 'pos' : '';
     return '<div class="tr"><span>' + esc(x.c) + '<small>' + fmt0(x.a) + ' → ' + fmt0(x.b) + '</small></span><b class="' + cl + '">' + (g == null ? '' : pct(g) + ' ') + '<small>' + tag + '</small></b></div>';
-  }).join('') + '</div></div>';
+  }).join('') + '</div></details>';
   // aylık seyir
   var now = mk(todayStr()), rows = D.rows.slice().reverse();
-  h += '<div class="card"><h2>Ay ay seyir</h2><div class="tbl">' + rows.map(function (r, i) {
+  h += '<details class="card"><summary>Ay ay seyir</summary><div class="tbl">' + rows.map(function (r, i) {
     var prev = rows[i + 1], ch = prev && prev.h > 0 && r.h > 0 ? r.h / prev.h - 1 : null, wr = D.w.filter(function (x) { return x.m === r.m; })[0];
     return '<div class="tr"><span>' + monthName(r.m) + '<small>' + (r.m === now ? 'ay sürüyor · ' : '') + 'gelir ' + fmt0(r.g) + '</small></span><b>' + fmt0(r.h) + ' <small>' + (ch == null ? '' : pct(ch) + ' geçen aya göre') + (wr ? ' · sabit fiyatla ' + fmt0(wr.hr) : r.ix == null ? ' · enflasyon verisi yok' : '') + '</small></b></div>';
-  }).join('') + '</div><p class="hint" style="margin:8px 0 0">Kaynak: TÜİK aylık TÜFE değişimleri (Kasım 2025 – Ekim 2026).</p></div>';
+  }).join('') + '</div><p class="hint" style="margin:8px 0 0">Kaynak: TÜİK aylık TÜFE değişimleri (Kasım 2025 – Ekim 2026).</p></details>';
   return h;
 }
 
@@ -1691,7 +1710,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'saveedit') { var t = S.tx.filter(function (x) { return x.id === DRAFT.edit; })[0]; if (t) { t.cat = DRAFT.cat; S.use[t.cat] = (S.use[t.cat] || 0) + 1;
     var ed = document.getElementById('e-desc'); if (ed && t.manual) t.desc = ed.value.trim();
     if (t.manual && DRAFT.pay && DRAFT.pay !== payOf(t)) {
-      siblings(t).forEach(function (x) { x.src = DRAFT.pay === 'garanti' ? 'garanti' : isOther(DRAFT.pay) ? 'diger' : (NAKIT_DISI.indexOf(x.cat) >= 0 ? 'diger' : 'nakit'); if (DRAFT.pay === 'ziraat' || DRAFT.pay === 'istanbulkart') x.acct = DRAFT.pay; else delete x.acct; if (DRAFT.pay === 'garanti') x.pend = true; else delete x.pend; if (!x.grp && siblings(t).length > 1) x.grp = t.grp || (t.grp = uid()); });
+      siblings(t).forEach(function (x) { x.src = DRAFT.pay === 'garanti' ? 'garanti' : isOther(DRAFT.pay) ? 'diger' : (NAKIT_DISI.indexOf(x.cat) >= 0 ? 'diger' : 'nakit'); if (DRAFT.pay === 'ziraat' || DRAFT.pay === 'istanbulkart') { if (x.acct !== DRAFT.pay) x.accAt = Date.now(); x.acct = DRAFT.pay; } else delete x.acct; if (DRAFT.pay === 'garanti') x.pend = true; else delete x.pend; if (!x.grp && siblings(t).length > 1) x.grp = t.grp || (t.grp = uid()); });
     } } save(); closeSheet(); render(); toast('Kaydedildi'); }
   else if (act === 'gecmis') { seedGecmis(); }
   else if (act === 'split') { openSplit(DRAFT.edit); }
@@ -1704,8 +1723,9 @@ document.addEventListener('click', function (e) {
     if (!isNaN(nk)) S.anchors.nakit = { amt: nk, date: todayStr(), at: at };
     if (!isNaN(gr)) S.anchors.garanti = { amt: gr, date: todayStr(), at: at };
     var zr = num('zirset'), ik = num('ikset');
-    if (!isNaN(zr)) S.manual.ziraat = zr;
-    if (!isNaN(ik)) S.manual.istanbulkart = ik;
+    if (!S.manualAt) S.manualAt = {};
+    if (!isNaN(zr)) { S.manual.ziraat = zr; S.manualAt.ziraat = at; }
+    if (!isNaN(ik)) { S.manual.istanbulkart = ik; S.manualAt.istanbulkart = at; }
     save(); render(); toast('Bakiyeler kaydedildi');
   }
   else if (act === 'cconnect') { var u = document.getElementById('c-url').value.trim(), kk = document.getElementById('c-key').value.trim(); if (!/^https:\/\/script\.google\.com\//.test(u) || !kk) { toast('Adres ve anahtarı yaz'); return; } CLOUD = { url: u, key: kk, last: 0, err: '' }; cloudSave(); cloudStatus(); toast('Kaydedildi'); if (S.tx.length) cloudPush(true); }
@@ -1736,7 +1756,7 @@ document.addEventListener('input', function (e) {
 document.addEventListener('change', function (e) {
   if (e.target.dataset && e.target.dataset.man) {
     var v = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.'));
-    S.manual[e.target.dataset.man] = isNaN(v) ? 0 : v; save(); render();
+    S.manual[e.target.dataset.man] = isNaN(v) ? 0 : v; if (!S.manualAt) S.manualAt = {}; S.manualAt[e.target.dataset.man] = Date.now(); save(); render();
   }
   if (e.target.dataset && e.target.dataset.anc) {
     var w = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.'));
@@ -1833,7 +1853,10 @@ setTimeout(function () { cpiAuto(false); }, 3500);
 setTimeout(function () { if (!S.gdet && S.tx.some(function (t) { return String(t.key || '').indexOf('gecmis|') === 0; })) seedGecmis(true); }, 700);
 applyUI();
 MONTH = mk(todayStr());
-(function pickMonth() { if (S.tx.length) { var ms = S.tx.map(function (t) { return mk(t.date); }).sort(); if (!S.tx.some(function (t) { return mk(t.date) === MONTH; })) MONTH = ms[ms.length - 1]; } })();
+var CURM = MONTH;
+function newMonthCheck() { var m = mk(todayStr()); if (m !== CURM) { if (MONTH === CURM) MONTH = m; CURM = m; render(); } }
+document.addEventListener('visibilitychange', function () { if (!document.hidden) newMonthCheck(); });
+setInterval(newMonthCheck, 60000);
 render();
 setTimeout(function () { document.getElementById('splash').classList.add('gone'); }, 1700);
 </script>
