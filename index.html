@@ -490,7 +490,7 @@ function monthData(m) {
   var d = { gelir: 0, cat: {}, ara: 0, analiz: 0, kontrol: 0, items: {}, gelirCat: {}, byDay: {} };
   monthTx(m).forEach(function (t) {
     if (t.cat === 'Kontrol Et') { d.kontrol++; return; }
-    if (t.cat.indexOf('Gelir') === 0) { d.gelir += t.amt; d.gelirCat[t.cat] = (d.gelirCat[t.cat] || 0) + t.amt; (d.items[t.cat] = d.items[t.cat] || []).push(t); return; }
+    if (t.cat.indexOf('Gelir') === 0) { if (t.cat !== 'Gelir - borç' && t.cat !== 'Gelir - yatırım') d.gelir += t.amt; d.gelirCat[t.cat] = (d.gelirCat[t.cat] || 0) + t.amt; (d.items[t.cat] = d.items[t.cat] || []).push(t); return; }
     if (EXP.indexOf(t.cat) < 0) return;
     d.cat[t.cat] = (d.cat[t.cat] || 0) - t.amt;
     (d.items[t.cat] = d.items[t.cat] || []).push(t);
@@ -649,7 +649,7 @@ function renderOzet() {
       '<p class="hint" style="margin-top:14px">Veriler sadece bu cihazda durur, hiçbir yere gönderilmez.</p></div>';
     return;
   }
-  var b = balances(), d = monthData(MONTH), fark = d.gelir - d.ara;
+  var b = balances(), d = monthData(MONTH), fark = d.gelir - d.analiz;
   var h = '';
   if (S.demo) h += '<div class="demo"><span>Örnek veri gösteriliyor.</span><button data-act="clear">Temizle ve kendi verimi yükle</button></div>';
   h += '<div class="card hero"><small>Toplam bakiye</small><div class="big num" data-count="' + b.total + '">' + fmt(b.total) + '</div><div class="chips">' +
@@ -657,7 +657,7 @@ function renderOzet() {
   if (S.anchors.nakit.at === 0 && !S.demo) h += '<button class="alert" data-go="ayar"><span>💵</span><b>Elindeki nakit parayı bir kez yaz</b><span class="btn" style="padding:7px 12px">Ayarlar</span></button>';
   if (d.kontrol) h += '<button class="alert" data-act="queue"><span>❓</span><b>' + d.kontrol + ' hareket kategori bekliyor</b><span class="btn" style="padding:7px 12px">Sınıflandır</span></button>';
   h += debtAlerts(debtBook());
-  h += '<div class="trio"><div><span>Gelir</span><b class="pos">' + fmt0(d.gelir) + '</b></div><div><span>Harcama</span><b>' + fmt0(d.ara) + '</b></div><div><span>Fark</span><b class="' + (fark < 0 ? 'neg' : 'pos') + '">' + (fark > 0 ? '+' : '') + fmt0(fark) + '</b></div></div>';
+  h += '<div class="trio"><div><span>Gelir</span><b class="pos">' + fmt0(d.gelir) + '</b></div><div><span>Harcama</span><b>' + fmt0(d.analiz) + '</b></div><div><span>Fark</span><b class="' + (fark < 0 ? 'neg' : 'pos') + '">' + (fark > 0 ? '+' : '') + fmt0(fark) + '</b></div></div>';
   SELI = -1;
   var dn = donut(d);
   if (dn) h += '<div class="card"><h2>Nereye harcadım</h2>' + dn + '</div>';
