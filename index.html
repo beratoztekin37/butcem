@@ -963,7 +963,7 @@ function undoCard() {
 /* ================= PDF önizleme ================= */
 var PSKIP = {};
 function planPDF(res) {
-  var keys = {}; S.tx.forEach(function (t) { keys[t.key] = 1; });
+  var keys = {}; S.tx.forEach(function (t) { keys[t.key] = 1; }); Object.keys(S.deleted || {}).forEach(function (k) { keys[k] = 1; });
   var groups = pendGroups(), plan = res.rows.slice().reverse().map(function (r) { var k = rowKey(r); return { r: r, k: k, st: keys[k] ? 'dup' : 'new', g: null, diff: 0 }; });
   function claim(p, tol) {
     var best = -1, bd = 1e9;
@@ -1610,7 +1610,7 @@ function seedExcel() {
   S.tx.forEach(function (t) { if (t.key === 'seed|2026-11-17|berber|-341') { t.amt = -400; t.key = 'seed|2026-11-17|berber|-400'; } });   // eski yanlış tutar
   S.tx.forEach(function (t) { if (t.key === 'seed|2026-11-17|wc|-10') t.src = 'diger'; });   // İstanbulkart'tan ödendi
   S.tx = S.tx.filter(function (t) { return t.key !== 'seed|2026-11-17|burcu|2000'; });   // yanlış eklenen "alındı" satırı
-  var keys = {}; S.tx.forEach(function (t) { keys[t.key] = 1; });
+  var keys = {}; S.tx.forEach(function (t) { keys[t.key] = 1; }); Object.keys(S.deleted || {}).forEach(function (k) { keys[k] = 1; });
   var n = 0, at = Date.now();
   L.forEach(function (x) {
     var k = 'seed|' + x[0] + '|' + x[1] + '|' + x[2]; if (keys[k]) return;
@@ -1717,7 +1717,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'split') { openSplit(DRAFT.edit); }
   else if (act === 'splitq') { openSplit(DRAFT.q); }
   else if (act === 'savesplit') { saveSplit(); }
-  else if (act === 'deltx') { S.tx = S.tx.filter(function (x) { return x.id !== DRAFT.edit; }); save(); closeSheet(); render(); toast('Silindi'); }
+  else if (act === 'deltx') { var dt0 = S.tx.filter(function (x) { return x.id === DRAFT.edit; })[0]; if (dt0 && String(dt0.key || '').indexOf('g|') === 0) { if (!S.deleted) S.deleted = {}; S.deleted[dt0.key] = 1; } S.tx = S.tx.filter(function (x) { return x.id !== DRAFT.edit; }); save(); closeSheet(); render(); toast('Silindi'); }
   else if (act === 'savebal') {
     function num(id) { var v = document.getElementById(id).value; return parseFloat(String(v).replace(/\./g, '').replace(',', '.')); }
     var nk = num('nakitset'), gr = num('garset'), at = Date.now();
