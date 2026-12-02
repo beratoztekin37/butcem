@@ -201,6 +201,7 @@ textarea.field{min-height:84px;font:12px ui-monospace,monospace}
 .empty p{color:var(--muted);margin:0 auto 16px;max-width:34ch}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;opacity:0;transition:.3s;pointer-events:none;max-width:88%;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.toast [data-act=undo],.toast .undo{color:inherit!important;font-weight:700;text-decoration:underline;margin-left:10px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* etkileşim ve akış animasyonları */
@@ -368,7 +369,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 20, KEY = 'butcem.v1';
+var VER = 21, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -719,25 +720,34 @@ function saveTaksit() {
 /* ----- Görünüm: renk paletleri ----- */
 var PK = ['--accent', '--accent-ink', '--bg', '--surface', '--ink', '--muted', '--line', '--soft', '--c1'];
 var PALS = {
-  petrol: { n: 'Petrol', sw: '#1f5c66' },
-  gece: { n: 'Gece mavisi', sw: '#2f4bd0',
+  komur: { n: 'Turuncu', sw: '#ff9a52',
+    l: ['#d9611a', '#ffffff', '#f6f4f1', '#ffffff', '#221e1a', '#756b60', '#e6e0d8', '#eee9e2', '#d9611a'],
+    d: ['#ff9a52', '#1f0e02', '#121110', '#1c1a18', '#f3eee8', '#a89c8e', '#322e29', '#26231f', '#ff9a52'] },
+  gece: { n: 'Gece mavisi', sw: '#8aa4ff',
     l: ['#2f4bd0', '#ffffff', '#f3f5fb', '#ffffff', '#121a33', '#5b6788', '#dde2f2', '#e8ecf8', '#2f4bd0'],
     d: ['#8aa4ff', '#0b1230', '#0b1020', '#131a30', '#e8ecff', '#8f9bc4', '#252f52', '#1a2342', '#8aa4ff'] },
-  zumrut: { n: 'Zümrüt', sw: '#11865a',
-    l: ['#11865a', '#ffffff', '#f1f7f3', '#ffffff', '#10241a', '#587265', '#d9e7de', '#e6f1ea', '#11865a'],
-    d: ['#3ddc97', '#06140d', '#0a1511', '#112019', '#e4f5ec', '#86ab98', '#1f362a', '#173024', '#3ddc97'] },
-  gul: { n: 'Gül', sw: '#a23a7a',
-    l: ['#a23a7a', '#ffffff', '#f9f3f7', '#ffffff', '#2a1327', '#7a5a74', '#ecdce8', '#f3e6ef', '#a23a7a'],
-    d: ['#e58bc2', '#2a0c20', '#150c13', '#201320', '#f7e8f3', '#b995b2', '#3a2336', '#2b1a29', '#e58bc2'] },
-  komur: { n: 'Kömür', sw: '#d9611a',
-    l: ['#d9611a', '#ffffff', '#f6f4f1', '#ffffff', '#221e1a', '#756b60', '#e6e0d8', '#eee9e2', '#d9611a'],
-    d: ['#ff9a52', '#1f0e02', '#121110', '#1c1a18', '#f3eee8', '#a89c8e', '#322e29', '#26231f', '#ff9a52'] }
+  cam: { n: 'Camgöbeği', sw: '#22d3ee',
+    l: ['#0b8aa3', '#ffffff', '#f1f8fa', '#ffffff', '#0f2328', '#527580', '#d6e6eb', '#e4f0f4', '#0b8aa3'],
+    d: ['#22d3ee', '#031b21', '#070f12', '#0f1b20', '#e6f7fa', '#84a9b2', '#1c3138', '#142630', '#22d3ee'] },
+  yesil: { n: 'Yeşil', sw: '#4ade80',
+    l: ['#1a8f4d', '#ffffff', '#f2f8f4', '#ffffff', '#10241a', '#587265', '#d9e7de', '#e6f1ea', '#1a8f4d'],
+    d: ['#4ade80', '#04160b', '#080f0b', '#101a14', '#e7f6ec', '#84a892', '#1d3225', '#15261c', '#4ade80'] },
+  pembe: { n: 'Açık pembe', sw: '#f9a8d4',
+    l: ['#d63b7c', '#ffffff', '#fdf2f7', '#ffffff', '#2a1220', '#85596f', '#f3dce8', '#f9e8f0', '#d63b7c'],
+    d: ['#f9a8d4', '#2a0b1c', '#130b10', '#1d1218', '#fbeaf3', '#b793a6', '#38222e', '#2a1a23', '#f9a8d4'] },
+  mor: { n: 'Mor', sw: '#b794f6',
+    l: ['#6d3fd1', '#ffffff', '#f6f3fc', '#ffffff', '#1d1433', '#6f6590', '#e3dcf3', '#eee8f9', '#6d3fd1'],
+    d: ['#b794f6', '#1a0b33', '#0d0a14', '#171222', '#f0eafb', '#a396c2', '#2c2342', '#201a30', '#b794f6'] },
+  grafit: { n: 'Grafit', sw: '#e5e7eb',
+    l: ['#2b2f36', '#ffffff', '#f4f5f6', '#ffffff', '#17181a', '#6b7078', '#e1e3e6', '#ebedef', '#2b2f36'],
+    d: ['#e5e7eb', '#111214', '#0e0f10', '#17181a', '#f2f3f4', '#9a9ea5', '#2a2c30', '#202225', '#e5e7eb'] }
 };
 function isDark() { var t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
 function applyUI() {
   var ui = S.ui || {}, root = document.documentElement;
   if (ui.mode === 'light' || ui.mode === 'dark') root.setAttribute('data-theme', ui.mode);
   else if (ui.setByMe) root.removeAttribute('data-theme');
+  if (!PALS[ui.palette]) ui.palette = 'komur';
   var p = PALS[ui.palette];
   PK.forEach(function (k, i) { if (p && p.l) root.style.setProperty(k, (isDark() ? p.d : p.l)[i]); else root.style.removeProperty(k); });
 }
