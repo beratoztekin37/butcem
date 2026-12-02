@@ -23,7 +23,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input,select,textarea{font:inherit;color:inherit}
 .num{font-family:var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -41,7 +41,7 @@ input,select,textarea{font:inherit;color:inherit}
 #splash b{font:700 26px var(--font-display);letter-spacing:.01em;opacity:0;animation:fade .5s .9s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes grow{to{transform:scaleY(1)}}@keyframes fade{to{opacity:1}}
 /* header */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .top h1{font:700 20px var(--font-display);margin:0}
 .mnav{display:flex;align-items:center;gap:4px}
@@ -52,6 +52,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .card h2{font:600 15px var(--font-display);margin:0 0 14px;color:var(--ink);letter-spacing:0}
 .kpi .k1 small,.kpi .k2 small,.tile small{display:block;color:var(--muted);font-size:12px}
 .kpi .k1 b{display:block;font:700 34px/1.1 var(--font-display);margin:4px 0 10px}
+.card,.trio div,.tile,.alert{border:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
 .chip{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;background:var(--soft);color:var(--muted)}
 .chip.good{background:color-mix(in srgb,var(--pos) 16%,var(--surface));color:var(--pos)}
 .chip.bad{background:color-mix(in srgb,var(--neg) 16%,var(--surface));color:var(--neg)}
@@ -75,7 +76,7 @@ details.card[open]>summary{margin-bottom:12px}
 .hero{background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 72%,#000))}
 .tx{border-radius:16px}
 .catrow{padding:12px 0}
-.hero{background:var(--accent);color:var(--accent-ink);padding:20px 18px 16px}
+.hero{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent) 55%,color-mix(in srgb,var(--accent) 78%,#000));color:var(--accent-ink);padding:20px 18px 16px;box-shadow:0 10px 28px -10px color-mix(in srgb,var(--accent) 55%,transparent)}
 .hero small{opacity:.8;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .hero .big{font:700 38px/1.1 var(--font-display);margin:4px 0 14px}
 .hero .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -369,7 +370,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 21, KEY = 'butcem.v1';
+var VER = 24, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -641,6 +642,22 @@ function animateCharts(root) {
 }
 
 /* ================= Görünümler ================= */
+function ozetNotes(d) {
+  var out = '', cur = MONTH === mk(todayStr()), td = todayStr();
+  var skip = ''; try { skip = localStorage.getItem('butcem.nospend') || ''; } catch (e) {}
+  if (cur && new Date().getHours() >= 18 && skip !== td && !S.tx.some(function (t) { return t.date === td && t.amt < 0 && t.cat !== 'Nakit Geçişi' && t.cat !== 'Yoksay'; })) {
+    out += '<div class="card note"><div style="font-weight:600">Bugün henüz harcama girmedin</div><div class="hint" style="margin:2px 0 10px">Harcadıysan şimdi eklemeyi unutma.</div><div class="row2" style="margin:0"><button class="btn ghost" data-act="nospend">Bugün harcamadım</button><button class="btn" data-act="newadd">Harcama ekle</button></div></div>';
+  }
+  var g = +S.goal || 0;
+  if (g > 0) {
+    var sp = d.analiz, pc = sp / g, left = g - sp, n = new Date(+MONTH.slice(0, 4), +MONTH.slice(5, 7), 0).getDate(), days = cur ? n - new Date().getDate() : 0;
+    var col = pc > 1 ? 'var(--neg)' : pc > 0.85 ? 'var(--amber)' : 'var(--pos)';
+    out += '<div class="card"><h2>Aylık hedefin</h2><div style="display:flex;justify-content:space-between;align-items:baseline"><b class="num" style="font-size:22px">%' + Math.round(pc * 100) + '</b><span class="hint" style="margin:0">' + fmt0(sp) + ' / ' + fmt0(g) + '</span></div>' +
+      '<div class="rb" style="grid-template-columns:1fr;margin:10px 0 8px"><div class="tr2"><i style="width:' + Math.min(100, Math.round(pc * 100)) + '%;background:' + col + '"></i></div></div>' +
+      '<div class="hint" style="margin:0">' + (left >= 0 ? 'Kalan ' + fmt0(left) + (cur ? ' · ayın bitmesine ' + days + ' gün' : '') : 'Hedefi ' + fmt0(-left) + ' aştın') + '. Borç ve yatırım sayılmaz.</div></div>';
+  }
+  return out;
+}
 function renderOzet() {
   var el = document.getElementById('v-ozet');
   if (!S.tx.length && !S.anchors.garanti) {
@@ -659,6 +676,7 @@ function renderOzet() {
   if (d.kontrol) h += '<button class="alert" data-act="queue"><span>❓</span><b>' + d.kontrol + ' hareket kategori bekliyor</b><span class="btn" style="padding:7px 12px">Sınıflandır</span></button>';
   h += debtAlerts(debtBook());
   h += '<div class="trio"><div><span>Gelir</span><b class="pos">' + fmt0(d.gelir) + '</b></div><div><span>Harcama</span><b>' + fmt0(d.analiz) + '</b></div><div><span>Fark</span><b class="' + (fark < 0 ? 'neg' : 'pos') + '">' + (fark > 0 ? '+' : '') + fmt0(fark) + '</b></div></div>';
+  h += ozetNotes(d);
   SELI = -1;
   var dn = donut(d);
   if (dn) h += '<div class="card"><h2>Nereye harcadım</h2>' + dn + '</div>';
@@ -722,25 +740,28 @@ var PK = ['--accent', '--accent-ink', '--bg', '--surface', '--ink', '--muted', '
 var PALS = {
   komur: { n: 'Turuncu', sw: '#ff9a52',
     l: ['#d9611a', '#ffffff', '#f6f4f1', '#ffffff', '#221e1a', '#756b60', '#e6e0d8', '#eee9e2', '#d9611a'],
-    d: ['#ff9a52', '#1f0e02', '#121110', '#1c1a18', '#f3eee8', '#a89c8e', '#322e29', '#26231f', '#ff9a52'] },
+    d: ['#ff9a52', '#1f0e02', '#0d0c0b', '#232019', '#f7f2ec', '#bbaf9f', '#3d372f', '#2e2a24', '#ff9a52'] },
   gece: { n: 'Gece mavisi', sw: '#8aa4ff',
     l: ['#2f4bd0', '#ffffff', '#f3f5fb', '#ffffff', '#121a33', '#5b6788', '#dde2f2', '#e8ecf8', '#2f4bd0'],
-    d: ['#8aa4ff', '#0b1230', '#0b1020', '#131a30', '#e8ecff', '#8f9bc4', '#252f52', '#1a2342', '#8aa4ff'] },
+    d: ['#8aa4ff', '#0b1230', '#070c1c', '#16203f', '#f0f3ff', '#a9b5dc', '#2f3d70', '#1f2b55', '#8aa4ff'] },
   cam: { n: 'Camgöbeği', sw: '#22d3ee',
     l: ['#0b8aa3', '#ffffff', '#f1f8fa', '#ffffff', '#0f2328', '#527580', '#d6e6eb', '#e4f0f4', '#0b8aa3'],
-    d: ['#22d3ee', '#031b21', '#070f12', '#0f1b20', '#e6f7fa', '#84a9b2', '#1c3138', '#142630', '#22d3ee'] },
+    d: ['#38d5f5', '#031b26', '#071622', '#12304a', '#eef9ff', '#a7cde6', '#2c5d80', '#1a3f5e', '#38d5f5'] },
   yesil: { n: 'Yeşil', sw: '#4ade80',
     l: ['#1a8f4d', '#ffffff', '#f2f8f4', '#ffffff', '#10241a', '#587265', '#d9e7de', '#e6f1ea', '#1a8f4d'],
-    d: ['#4ade80', '#04160b', '#080f0b', '#101a14', '#e7f6ec', '#84a892', '#1d3225', '#15261c', '#4ade80'] },
+    d: ['#4ade80', '#04160b', '#050e08', '#0e2216', '#ebfaf0', '#98c3a8', '#24472f', '#163021', '#4ade80'] },
   pembe: { n: 'Açık pembe', sw: '#f9a8d4',
     l: ['#d63b7c', '#ffffff', '#fdf2f7', '#ffffff', '#2a1220', '#85596f', '#f3dce8', '#f9e8f0', '#d63b7c'],
-    d: ['#f9a8d4', '#2a0b1c', '#130b10', '#1d1218', '#fbeaf3', '#b793a6', '#38222e', '#2a1a23', '#f9a8d4'] },
+    d: ['#f9a8d4', '#34102a', '#241320', '#3b2132', '#fff3f9', '#e0b8cc', '#62405a', '#4a2a3f', '#f9a8d4'] },
+  bordo: { n: 'Bordo', sw: '#b3203f',
+    l: ['#9b1b3a', '#ffffff', '#fbf3f4', '#ffffff', '#2b0d14', '#8a5a64', '#efd9dd', '#f6e6e9', '#9b1b3a'],
+    d: ['#ff7a8c', '#2e0610', '#1a0a0f', '#341621', '#fff2f4', '#e0aab5', '#66303f', '#44202d', '#ff7a8c'] },
   mor: { n: 'Mor', sw: '#b794f6',
     l: ['#6d3fd1', '#ffffff', '#f6f3fc', '#ffffff', '#1d1433', '#6f6590', '#e3dcf3', '#eee8f9', '#6d3fd1'],
-    d: ['#b794f6', '#1a0b33', '#0d0a14', '#171222', '#f0eafb', '#a396c2', '#2c2342', '#201a30', '#b794f6'] },
+    d: ['#b794f6', '#1a0b33', '#090613', '#1d1631', '#f5f0ff', '#b8abd9', '#3b2f5e', '#281f45', '#b794f6'] },
   grafit: { n: 'Grafit', sw: '#e5e7eb',
     l: ['#2b2f36', '#ffffff', '#f4f5f6', '#ffffff', '#17181a', '#6b7078', '#e1e3e6', '#ebedef', '#2b2f36'],
-    d: ['#e5e7eb', '#111214', '#0e0f10', '#17181a', '#f2f3f4', '#9a9ea5', '#2a2c30', '#202225', '#e5e7eb'] }
+    d: ['#e5e7eb', '#111214', '#09090a', '#1b1d20', '#f6f7f8', '#adb1b8', '#383b41', '#26292d', '#e5e7eb'] }
 };
 function isDark() { var t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
 function applyUI() {
@@ -812,6 +833,7 @@ function renderAyar() {
   var h = '<div class="card"><h2>Görünüm</h2><div class="seg" style="margin-bottom:12px">' +
     [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']].map(function (m) { return '<button data-mode="' + m[0] + '" class="' + ((S.ui.mode || 'auto') === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') +
     '</div><div class="cats">' + Object.keys(PALS).map(function (k) { return '<button data-pal="' + k + '" class="' + (S.ui.palette === k ? 'on' : '') + '" style="display:inline-flex;gap:8px;align-items:center"><i style="width:14px;height:14px;border-radius:50%;background:' + PALS[k].sw + ';display:inline-block"></i>' + PALS[k].n + '</button>'; }).join('') + '</div></div>';
+  h += '<div class="card"><h2>Aylık harcama hedefi</h2><p class="hint" style="margin:0 0 10px">Bir ay için harcama sınırı koy, Özet sayfasında ne kadarına geldiğini göstereyim. Boş bırakırsan hedef gösterilmez.</p><input class="field" id="goalset" inputmode="decimal" placeholder="Örn. 8.000" value="' + (S.goal ? String(S.goal).replace('.', ',') : '') + '" style="margin:0"></div>';
   h += lockCard() + undoCard();
   h += '<div class="card"><h2>Bakiyeler</h2><div class="bal">' +
     '<div class="r"><div class="l">Nakit (şu an elimdeki)<small>Bir kez yaz, sonrası otomatik</small></div><input inputmode="decimal" id="nakitset" value="' + String(Math.round(balances().nakit * 100) / 100).replace('.', ',') + '" aria-label="Nakit bakiye"></div>' +
@@ -1134,10 +1156,11 @@ function debtCard() {
 function openPerson(k) {
   var P = debtBook(), p = P[k]; if (!p) return;
   var items = p.tx.slice().reverse();
-  DRAFT = { person: k };
+  DRAFT = { person: k, settle: k };
   var open = Math.abs(p.net) >= 1;
   openSheetKeep('<h3>' + esc(cap(k)) + '</h3><div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">' + (!open ? 'Hesap kapalı' : p.net < 0 ? 'Sen borçlusun' : 'Sana borçlu') + (open && p.age > 0 ? ' · ' + p.age + ' gündür' : '') + '</div><div class="m num ' + (p.net < 0 ? 'neg' : p.net > 0 ? 'pos' : '') + '">' + fmt(Math.abs(p.net)) + '</div></div>' +
     '<div class="row2" style="margin:0 0 6px"><button class="btn ghost" data-act="close">Kapat</button>' + (open ? '<button class="btn" data-act="settle">' + (p.net < 0 ? 'Ödedim' : 'Tahsil ettim') + '</button>' : '') + '</div>' +
+    (p.net < 0 && p.tx.some(function (t) { return t.cat === 'Verilen Borç' && t.amt > 0; }) ? '<div class="box" style="margin:0 0 10px"><div class="hint" style="margin:0 0 8px">Bu fark, borcundan fazla gelen para mı (örn. dolar kuru farkı)? Öyleyse borcu kapatıp farkı ayrı kaydedeyim.</div><button class="btn ghost block" data-act="fixover">Fazla ödeme, borcu kapat</button></div>' : '') +
     '<div class="lbl">Hareketler (en yeni üstte)</div><div class="plist">' + items.map(function (t) {
       var out = t.cat === 'Verilen Borç' ? (t.amt < 0 ? 'verdim' : 'geri aldım') : (t.amt > 0 ? 'borç aldım' : 'ödedim');
       return '<button class="pl" data-edit="' + t.id + '" style="width:100%;text-align:left"><div><b>' + out + '</b> <span class="num">' + fmt(Math.abs(t.amt)) + '</span><small>' + fdate(t.date) + (t.desc ? ' · ' + esc(t.desc) : '') + '</small></div></button>';
@@ -1712,6 +1735,8 @@ document.addEventListener('click', function (e) {
   else if (act === 'addnote') { readAddInputs(); DRAFT.note = true; drawAdd(); var fd = document.getElementById('f-desc'); if (fd) fd.focus(); }
   else if (act === 'addcustom') { readAddInputs(); DRAFT.custom = !DRAFT.custom; if (!DRAFT.custom) DRAFT.share = ''; drawAdd(); }
   else if (act === 'upd') { forceUpdate(); }
+  else if (act === 'nospend') { try { localStorage.setItem('butcem.nospend', todayStr()); } catch (e) {} render(); }
+  else if (act === 'newadd') { openAdd('harcama'); }
   else if (act === 'fixover') { fixOver(); }
   else if (act === 'cpiretry') { cpiAuto(true); }
   else if (act === 'undo') { doUndo(); }
@@ -1779,6 +1804,7 @@ document.addEventListener('input', function (e) {
   }
 });
 document.addEventListener('change', function (e) {
+  if (e.target.id === 'goalset') { var gv = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.')); S.goal = gv > 0 ? gv : 0; save(); toast(S.goal ? 'Hedef kaydedildi' : 'Hedef kaldırıldı'); }
   if (e.target.dataset && e.target.dataset.man) {
     var v = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.'));
     S.manual[e.target.dataset.man] = isNaN(v) ? 0 : v; if (!S.manualAt) S.manualAt = {}; S.manualAt[e.target.dataset.man] = Date.now(); save(); render();
