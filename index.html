@@ -23,7 +23,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input,select,textarea{font:inherit;color:inherit}
 .num{font-family:var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -41,7 +41,7 @@ input,select,textarea{font:inherit;color:inherit}
 #splash b{font:700 26px var(--font-display);letter-spacing:.01em;opacity:0;animation:fade .5s .9s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}@keyframes grow{to{transform:scaleY(1)}}@keyframes fade{to{opacity:1}}
 /* header */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .top h1{font:700 20px var(--font-display);margin:0}
 .mnav{display:flex;align-items:center;gap:4px}
@@ -52,7 +52,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .card h2{font:600 15px var(--font-display);margin:0 0 14px;color:var(--ink);letter-spacing:0}
 .kpi .k1 small,.kpi .k2 small,.tile small{display:block;color:var(--muted);font-size:12px}
 .kpi .k1 b{display:block;font:700 34px/1.1 var(--font-display);margin:4px 0 10px}
-.card,.trio div,.tile,.alert{border:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
 .chip{display:inline-block;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;background:var(--soft);color:var(--muted)}
 .chip.good{background:color-mix(in srgb,var(--pos) 16%,var(--surface));color:var(--pos)}
 .chip.bad{background:color-mix(in srgb,var(--neg) 16%,var(--surface));color:var(--neg)}
@@ -76,7 +75,7 @@ details.card[open]>summary{margin-bottom:12px}
 .hero{background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 72%,#000))}
 .tx{border-radius:16px}
 .catrow{padding:12px 0}
-.hero{background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 88%,#fff),var(--accent) 55%,color-mix(in srgb,var(--accent) 78%,#000));color:var(--accent-ink);padding:20px 18px 16px;box-shadow:0 10px 28px -10px color-mix(in srgb,var(--accent) 55%,transparent)}
+.hero{background:var(--accent);color:var(--accent-ink);padding:20px 18px 16px}
 .hero small{opacity:.8;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .hero .big{font:700 38px/1.1 var(--font-display);margin:4px 0 14px}
 .hero .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -370,7 +369,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 22, KEY = 'butcem.v1';
+var VER = 21, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -723,25 +722,25 @@ var PK = ['--accent', '--accent-ink', '--bg', '--surface', '--ink', '--muted', '
 var PALS = {
   komur: { n: 'Turuncu', sw: '#ff9a52',
     l: ['#d9611a', '#ffffff', '#f6f4f1', '#ffffff', '#221e1a', '#756b60', '#e6e0d8', '#eee9e2', '#d9611a'],
-    d: ['#ff9a52', '#1f0e02', '#0d0c0b', '#232019', '#f7f2ec', '#bbaf9f', '#3d372f', '#2e2a24', '#ff9a52'] },
+    d: ['#ff9a52', '#1f0e02', '#121110', '#1c1a18', '#f3eee8', '#a89c8e', '#322e29', '#26231f', '#ff9a52'] },
   gece: { n: 'Gece mavisi', sw: '#8aa4ff',
     l: ['#2f4bd0', '#ffffff', '#f3f5fb', '#ffffff', '#121a33', '#5b6788', '#dde2f2', '#e8ecf8', '#2f4bd0'],
-    d: ['#8aa4ff', '#0b1230', '#070c1c', '#16203f', '#f0f3ff', '#a9b5dc', '#2f3d70', '#1f2b55', '#8aa4ff'] },
+    d: ['#8aa4ff', '#0b1230', '#0b1020', '#131a30', '#e8ecff', '#8f9bc4', '#252f52', '#1a2342', '#8aa4ff'] },
   cam: { n: 'Camgöbeği', sw: '#22d3ee',
     l: ['#0b8aa3', '#ffffff', '#f1f8fa', '#ffffff', '#0f2328', '#527580', '#d6e6eb', '#e4f0f4', '#0b8aa3'],
-    d: ['#22d3ee', '#031b21', '#040e13', '#0e2229', '#eafbff', '#98c2cc', '#244853', '#16303a', '#22d3ee'] },
+    d: ['#22d3ee', '#031b21', '#070f12', '#0f1b20', '#e6f7fa', '#84a9b2', '#1c3138', '#142630', '#22d3ee'] },
   yesil: { n: 'Yeşil', sw: '#4ade80',
     l: ['#1a8f4d', '#ffffff', '#f2f8f4', '#ffffff', '#10241a', '#587265', '#d9e7de', '#e6f1ea', '#1a8f4d'],
-    d: ['#4ade80', '#04160b', '#050e08', '#0e2216', '#ebfaf0', '#98c3a8', '#24472f', '#163021', '#4ade80'] },
+    d: ['#4ade80', '#04160b', '#080f0b', '#101a14', '#e7f6ec', '#84a892', '#1d3225', '#15261c', '#4ade80'] },
   pembe: { n: 'Açık pembe', sw: '#f9a8d4',
     l: ['#d63b7c', '#ffffff', '#fdf2f7', '#ffffff', '#2a1220', '#85596f', '#f3dce8', '#f9e8f0', '#d63b7c'],
-    d: ['#f9a8d4', '#2a0b1c', '#110810', '#26141f', '#fff0f7', '#cfa9bd', '#4a2b3c', '#341c2a', '#f9a8d4'] },
+    d: ['#f9a8d4', '#2a0b1c', '#130b10', '#1d1218', '#fbeaf3', '#b793a6', '#38222e', '#2a1a23', '#f9a8d4'] },
   mor: { n: 'Mor', sw: '#b794f6',
     l: ['#6d3fd1', '#ffffff', '#f6f3fc', '#ffffff', '#1d1433', '#6f6590', '#e3dcf3', '#eee8f9', '#6d3fd1'],
-    d: ['#b794f6', '#1a0b33', '#090613', '#1d1631', '#f5f0ff', '#b8abd9', '#3b2f5e', '#281f45', '#b794f6'] },
+    d: ['#b794f6', '#1a0b33', '#0d0a14', '#171222', '#f0eafb', '#a396c2', '#2c2342', '#201a30', '#b794f6'] },
   grafit: { n: 'Grafit', sw: '#e5e7eb',
     l: ['#2b2f36', '#ffffff', '#f4f5f6', '#ffffff', '#17181a', '#6b7078', '#e1e3e6', '#ebedef', '#2b2f36'],
-    d: ['#e5e7eb', '#111214', '#09090a', '#1b1d20', '#f6f7f8', '#adb1b8', '#383b41', '#26292d', '#e5e7eb'] }
+    d: ['#e5e7eb', '#111214', '#0e0f10', '#17181a', '#f2f3f4', '#9a9ea5', '#2a2c30', '#202225', '#e5e7eb'] }
 };
 function isDark() { var t = document.documentElement.getAttribute('data-theme'); return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
 function applyUI() {
