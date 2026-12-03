@@ -376,7 +376,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 25, KEY = 'butcem.v1';
+var VER = 27, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -683,7 +683,6 @@ function renderOzet() {
   h += debtAlerts(debtBook());
   h += '<div class="trio"><div><span>Gelir</span><b class="pos">' + fmt0(d.gelir) + '</b></div><div><span>Harcama</span><b>' + fmt0(d.analiz) + '</b></div><div><span>Fark</span><b class="' + (fark < 0 ? 'neg' : 'pos') + '">' + (fark > 0 ? '+' : '') + fmt0(fark) + '</b></div></div>';
   h += ozetNotes(d);
-  h += yatCard();
   SELI = -1;
   var dn = donut(d);
   if (dn) h += '<div class="card"><h2>Nereye harcadım</h2>' + dn + '</div>';
@@ -701,6 +700,7 @@ function renderOzet() {
   }).join('') + '</div>';
   h += debtCard();
   h += taksitCard();
+  h += yatCard();
   h += '<div class="card"><h2>Hesaplar</h2><div class="bal">' + ACCOUNTS.map(function (a) {
     var auto = false, anc = a[0] === 'garanti' || a[0] === 'nakit';
     return '<div class="r"><div class="l">' + a[1] + '<small>' + (a[0] === 'garanti' ? 'PDF yüklenince güncellenir, yanlışsa buraya yaz' : a[0] === 'nakit' ? 'otomatik hesaplanır, yanlışsa buraya yaz' : (a[0] === 'ziraat' || a[0] === 'istanbulkart' ? 'harcamayla otomatik değişir, yanlışsa buraya yaz' : 'elle yaz')) + '</small></div>' +
@@ -1710,6 +1710,7 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest('button,[data-edit],[data-sel]'); if (!b) { if (e.target.id === 'scrim') closeSheet(); return; }
   var d = b.dataset;
   if (d.yo !== undefined) { openYo(d.yo); return; }
+  if (d.ylp !== undefined && DRAFT && DRAFT.yt) { yLink(DRAFT.yt, d.ylp); return; }
   if (d.yt !== undefined) { openYt(d.yt); return; }
   if (d.yo2 !== undefined) { var c0 = DRAFT && DRAFT.yo; openYadd(c0, d.yo2); return; }
   if (d.yc !== undefined && DRAFT && DRAFT.yat) { readY(); DRAFT.code = d.yc; drawYadd(); return; }
@@ -1748,6 +1749,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'yadd') openYadd('', 'al');
   else if (act === 'ysave') saveY();
   else if (act === 'ydel') yDel();
+  else if (act === 'ycost') yCost();
   else if (act === 'yonur') yOnur();
   else if (act === 'yref') { fetchPrices(true); }
   else if (act === 'yuse') { readY(); var cp = DRAFT && DRAFT.code && yPrice(DRAFT.code); if (cp) { DRAFT.price = String(Math.round(cp.p * 100) / 100).replace('.', ','); drawYadd(); } }
@@ -1865,8 +1867,8 @@ function yPos() {
   });
   var list = Object.keys(by).map(function (k) { var p = by[k], pr = yPrice(k); p.price = pr ? pr.p : 0; p.at = pr ? pr.at : 0; p.value = p.qty * p.price; p.pl = p.price ? p.value - p.cost : 0; p.plp = p.cost > 0 && p.price ? p.pl / p.cost : 0; return p; });
   var tot = { value: 0, cost: 0, bought: 0, sold: 0, real: 0, noPrice: false };
-  list.forEach(function (p) { if (p.qty > 0) { tot.value += p.value; tot.cost += p.cost; if (!p.price) tot.noPrice = true; } tot.bought += p.bought; tot.sold += p.sold; tot.real += p.real; });
-  tot.pl = tot.value - tot.cost; tot.plp = tot.cost > 0 ? tot.pl / tot.cost : 0;
+  list.forEach(function (p) { if (p.qty > 0) { tot.value += p.value; tot.cost += p.cost; if (p.unknown) tot.unkV = (tot.unkV || 0) + p.value; if (!p.price) tot.noPrice = true; } tot.bought += p.bought; tot.sold += p.sold; tot.real += p.real; });
+  tot.pl = tot.value - (tot.unkV || 0) - tot.cost; tot.plp = tot.cost > 0 ? tot.pl / tot.cost : 0;
   return { list: list.filter(function (p) { return p.qty > 0; }).sort(function (a, b) { return b.value - a.value; }), tot: tot, all: list };
 }
 function numP(v) {
@@ -1925,7 +1927,7 @@ function plHtml(v, p) { return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '">'
 function yatCard() {
   var P = yPos(), has = P.list.length > 0;
   return '<button class="card ycard" data-go="yatirim" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font:600 15px var(--font-display)">Yatırımlarım</div><div class="hint" style="margin:2px 0 0">' +
-    (has ? (P.tot.noPrice ? 'Fiyat bekleniyor' : plHtml(P.tot.pl, P.tot.plp)) : 'Dolar, altın, hisse… ekle ve takip et') + '</div></div><div style="text-align:right"><b class="num" style="font-size:18px">' + (has && !P.tot.noPrice ? fmt0(P.tot.value) : '') + '</b> <span style="color:var(--muted)">›</span></div></button>';
+    (has ? (P.tot.noPrice ? 'Fiyat bekleniyor' : P.tot.cost > 0 ? 'Kâr / zarar durumu' : 'Maliyet girilince kâr/zarar çıkar') : 'Dolar, altın, hisse… ekle ve takip et') + '</div></div><div style="text-align:right"><b class="num" style="font-size:18px">' + (has && !P.tot.noPrice && P.tot.cost > 0 ? (P.tot.pl >= 0 ? '+' : '−') + fmt0(Math.abs(P.tot.pl)) : '') + '</b> <span style="color:var(--muted)">›</span></div></button>';
 }
 function yOnurCand() {
   var Y = yatS(); if (Y.onurDone) return null;
@@ -2033,6 +2035,7 @@ function openYo(code) {
   openSheetKeep('<h3>' + esc(I.n) + '</h3><div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">' + fq(p.qty) + ' ' + esc(I.u) + (p.price ? ' · ' + fmt(p.price) + '/birim' : '') + '</div><div class="m num">' + (p.price ? fmt(p.value) : '—') + '</div>' +
     '<div class="hint" style="margin:4px 0 0">' + (p.cost > 0 && !p.unknown ? 'Maliyet ' + fmt0(p.cost) + (p.price ? ' · ' + plHtml(p.pl, p.plp) : '') : 'Maliyet bilinmiyor') + '</div></div>' +
     '<div class="row2" style="margin:0 0 6px"><button class="btn ghost" data-yo2="al">Daha aldım</button><button class="btn ghost" data-yo2="sat">Sattım</button></div>' +
+    (p.unknown && p.price ? '<button class="btn ghost block" data-act="ycost" style="margin:0 0 6px">Alış fiyatını bilmiyorum: maliyeti bugünkü fiyat say</button><div class="hint" style="margin:0 0 6px">Kâr/zarar bugünden itibaren takip edilir.</div>' : '') +
     (manual ? '<div class="lbl">Güncel fiyatı elle yaz (1 birim, ₺)</div><div style="display:flex;gap:8px"><input class="field" id="y-px" inputmode="decimal" placeholder="örn. 312,50" style="margin:0;flex:1" value="' + (p.price ? String(Math.round(p.price * 100) / 100).replace('.', ',') : '') + '"><button class="btn" data-act="ypx" style="flex:none">Kaydet</button></div>' : '') +
     '<div class="lbl">İşlemler</div><div class="plist">' + txs.map(function (t) { return '<button class="pl" data-yt="' + t.id + '" style="width:100%;text-align:left"><div><b>' + (t.side === 'al' ? 'aldım' : 'sattım') + '</b> <span class="num">' + fq(t.qty) + ' ' + esc(I.u) + '</span>' + (t.price ? ' × ' + fmt(t.price) : '') + '<small>' + fdate(t.date) + (t.note ? ' · ' + esc(t.note) : '') + '</small></div></button>'; }).join('') + '</div>' +
     '<div class="row2"><button class="btn ghost" data-act="close">Kapat</button></div>');
@@ -2041,7 +2044,19 @@ function openYt(id) {
   var Y = yatS(), t = Y.tx.filter(function (x) { return x.id === id; })[0]; if (!t) return; var I = yInfo(t.code);
   DRAFT = { yt: id };
   openSheetKeep('<h3>' + (t.side === 'al' ? 'Alım' : 'Satım') + ': ' + esc(I.n) + '</h3><div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">' + fdate(t.date) + '</div><div class="m num">' + fq(t.qty) + ' ' + esc(I.u) + '</div><div class="hint" style="margin:4px 0 0">' + (t.price ? 'Birim ' + fmt(t.price) + ' · toplam ' + fmt(t.qty * t.price) : 'Fiyat girilmemiş') + (t.note ? '<br>' + esc(t.note) : '') + (t.txId ? '<br>Hesap hareketi de silinir.' : '') + '</div></div>' +
-    '<div class="hint">Yanlış girdiysen sil ve yeniden ekle.</div><div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn danger" data-act="ydel">Sil</button></div>');
+    (!t.txId && t.price > 0 ? '<div class="lbl">Bu parayı hesaptan düş</div><div class="seg" style="margin:8px 0 0"><button data-ylp="nakit">Nakit</button><button data-ylp="garanti">Garanti</button><button data-ylp="ziraat">Ziraat</button></div><div class="hint">Seçtiğin hesabın bakiyesi ' + (t.side === 'al' ? 'düşer' : 'artar') + '.</div>' : '') + '<div class="hint">Yanlış girdiysen sil ve yeniden ekle.</div><div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn danger" data-act="ydel">Sil</button></div>');
+}
+function yLink(id, pay) {
+  var Y = yatS(), t = Y.tx.filter(function (x) { return x.id === id; })[0]; if (!t || t.txId || !(t.price > 0)) return;
+  var tot = Math.round(t.qty * t.price * 100) / 100, I = yInfo(t.code), bid = uid();
+  var b = { id: bid, date: t.date, desc: (t.side === 'al' ? 'Alım: ' : 'Satım: ') + I.n + ' ' + fq(t.qty) + ' ' + I.u, amt: t.side === 'al' ? -tot : tot, cat: 'Yatırım', src: pay === 'garanti' ? 'garanti' : pay === 'nakit' ? 'nakit' : 'diger', manual: true, at: Date.now(), key: 'y|' + id };
+  if (pay === 'garanti') b.pend = true; if (pay === 'ziraat') { b.acct = 'ziraat'; b.accAt = Date.now(); }
+  S.tx.push(b); t.txId = bid; save(); closeSheet(); render(); toast('Hesaptan düşüldü');
+}
+function yCost() {
+  var code = DRAFT && DRAFT.yo, pr = code && yPrice(code); if (!pr) return;
+  yatS().tx.forEach(function (t) { if (t.code === code && t.side === 'al' && !(t.price > 0)) { t.price = Math.round(pr.p * 100) / 100; t.note = (t.note ? t.note + ' · ' : '') + 'maliyet: ' + fdate(todayStr()) + ' fiyatı'; } });
+  save(); closeSheet(); render(); toast('Maliyet bugünkü fiyat olarak yazıldı');
 }
 function yDel() {
   var Y = yatS(), id = DRAFT && DRAFT.yt; var t = Y.tx.filter(function (x) { return x.id === id; })[0]; if (!t) return;
