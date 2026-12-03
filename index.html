@@ -376,7 +376,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 27, KEY = 'butcem.v1';
+var VER = 28, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -907,7 +907,7 @@ function drawAdd() {
   var shown = D.all ? list : top;
   var chips = '<div class="cats">' + shown.map(function (c) { return '<button data-pick="' + esc(c) + '" class="' + (c === D.cat ? 'on' : '') + '">' + esc(addLbl(c)) + '</button>'; }).join('') +
     (D.all || list.length <= top.length ? '' : '<button data-act="addall" style="color:var(--accent);font-weight:600">Diğerleri ▾</button>') + '</div>';
-  var h = '<h3>Ekle</h3><div class="seg"><button data-kind="harcama" class="' + (!gelir ? 'on' : '') + '">Harcama</button><button data-kind="gelir" class="' + (gelir ? 'on' : '') + '">Gelir</button></div>' +
+  var h = '<h3>Ekle</h3><div class="seg"><button data-kind="harcama" class="' + (!gelir ? 'on' : '') + '">Harcama</button><button data-kind="gelir" class="' + (gelir ? 'on' : '') + '">Gelir</button><button data-act="pdf">PDF yükle</button></div>' +
     '<input class="amt" id="f-amt" inputmode="decimal" placeholder="0" value="' + esc(D.amt) + '" aria-label="Tutar">' +
     '<div class="step">' + (gelir ? '1 · Nereden geldi?' : '1 · Ne için harcadın?') + '</div>' + chips;
   if (debt) h += '<input class="field" id="f-desc" placeholder="Kimin adı? (örn. ali)" value="' + esc(D.desc) + '"><div class="hint">' + (D.cat === 'Verilen Borç' ? 'Birine borç verdiysen' : 'Birinden borç aldıysan') + ' adını yaz; borç takibi bu isme göre yapılır.</div>';
@@ -1774,7 +1774,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'saveadd') saveAdd();
   else if (act === 'addtaksit') openTaksit();
   else if (act === 'savetaksit') saveTaksit();
-  else if (act === 'pdf') document.getElementById('pdfin').click();
+  else if (act === 'pdf') { if (DRAFT && DRAFT.kind) closeSheet(); document.getElementById('pdfin').click(); }
   else if (act === 'importpdf') importPDF();
   else if (act === 'queue') openQueue();
   else if (act === 'seed') seedExcel();
@@ -1927,7 +1927,7 @@ function plHtml(v, p) { return '<span class="' + (v >= 0 ? 'pos' : 'neg') + '">'
 function yatCard() {
   var P = yPos(), has = P.list.length > 0;
   return '<button class="card ycard" data-go="yatirim" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font:600 15px var(--font-display)">Yatırımlarım</div><div class="hint" style="margin:2px 0 0">' +
-    (has ? (P.tot.noPrice ? 'Fiyat bekleniyor' : P.tot.cost > 0 ? 'Kâr / zarar durumu' : 'Maliyet girilince kâr/zarar çıkar') : 'Dolar, altın, hisse… ekle ve takip et') + '</div></div><div style="text-align:right"><b class="num" style="font-size:18px">' + (has && !P.tot.noPrice && P.tot.cost > 0 ? (P.tot.pl >= 0 ? '+' : '−') + fmt0(Math.abs(P.tot.pl)) : '') + '</b> <span style="color:var(--muted)">›</span></div></button>';
+    (has ? (P.tot.noPrice ? 'Fiyat bekleniyor' : P.tot.cost > 0 ? 'Kâr / zarar durumu' : 'Maliyet girilince kâr/zarar çıkar') : 'Dolar, altın, hisse… ekle ve takip et') + '</div></div><div style="text-align:right"><b class="num ' + (P.tot.pl >= 0 ? 'pos' : 'neg') + '" style="font-size:18px">' + (has && !P.tot.noPrice && P.tot.cost > 0 ? (P.tot.pl >= 0 ? '+' : '−') + fmt0(Math.abs(P.tot.pl)) : '') + '</b> <span style="color:var(--muted)">›</span></div></button>';
 }
 function yOnurCand() {
   var Y = yatS(); if (Y.onurDone) return null;
