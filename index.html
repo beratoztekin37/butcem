@@ -92,9 +92,6 @@ details.card[open]>summary{margin-bottom:12px}
 .yrow small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .yi{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:700 16px var(--font-display);background:var(--soft);color:var(--accent)}
 .ycard{margin-bottom:14px}
-.calcrow{display:flex;gap:8px;align-items:center;justify-content:center;margin:-4px 0 6px}
-.calcrow button{width:40px;height:34px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:700;font-size:17px}
-.calcrow .hint{margin:0 0 0 6px;min-width:70px}
 #v-ozet .hero,#v-yatirim .hero{cursor:pointer}
 
 .donutwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -190,6 +187,11 @@ nav .plus svg{width:26px;height:26px}
 .cats{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
 .cats button{padding:8px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px}
 .cats button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pals button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 4px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;color:var(--ink);min-height:68px;text-align:center;line-height:1.15}
+.pals button i{width:22px;height:22px;border-radius:50%;display:block}
+.pals button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:600}
+.view.noanim,.view.noanim>*{animation:none!important}
 .lbl{font-size:12px;color:var(--muted);margin-top:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .row2{display:flex;gap:10px;margin-top:14px}
 .row2 .btn{flex:1}
@@ -383,18 +385,31 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 31, KEY = 'butcem.v1';
+var VER = 32, KEY = 'butcem.v1';
 
-function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 } }; }
+function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
   var raw = null;
   try { raw = localStorage.getItem(KEY); } catch (e) { raw = MEM; }
   try { S = raw ? JSON.parse(raw) : emptyState(); } catch (e) { S = emptyState(); }
   if (!S.use) S.use = {};
   if (!S.installments) S.installments = [];
-  if (!S.ui || !S.ui.v2) S.ui = { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 };
+  if (!S.ui || !S.ui.v2) S.ui = { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 };
+  goalsMig();
   LASTRAW = JSON.stringify(S); LASTSIG = dataSig(); undoLoad();
 }
+function goalsMig() {
+  if (S.goals) return;
+  S.goals = {};
+  if (S.goal > 0) S.goals['2026-12'] = +S.goal;
+  S.goals['2026-11'] = 15000;
+}
+function goalFor(m) {
+  if (!S.goals) return +S.goal || 0;
+  var best = '', v = 0; Object.keys(S.goals).forEach(function (k) { if (k <= m && k > best) { best = k; v = +S.goals[k] || 0; } });
+  return v;
+}
+var GM = '';
 function save() {
   var raw = JSON.stringify(S), sig = dataSig();
   if (LASTRAW && sig !== LASTSIG && !NOUNDO) {
@@ -666,7 +681,7 @@ function ozetNotes(d) {
   if (cur && new Date().getHours() >= 18 && skip !== td && !S.tx.some(function (t) { return t.date === td && t.amt < 0 && t.cat !== 'Nakit Geçişi' && t.cat !== 'Yoksay'; })) {
     out += '<div class="card note"><div style="font-weight:600">Bugün henüz harcama girmedin</div><div class="hint" style="margin:2px 0 10px">Harcadıysan şimdi eklemeyi unutma.</div><div class="row2" style="margin:0"><button class="btn ghost" data-act="nospend">Bugün harcamadım</button><button class="btn" data-act="newadd">Harcama ekle</button></div></div>';
   }
-  var g = +S.goal || 0;
+  var g = goalFor(MONTH);
   if (g > 0) {
     var sp = d.analiz, pc = sp / g, left = g - sp, n = new Date(+MONTH.slice(0, 4), +MONTH.slice(5, 7), 0).getDate(), days = cur ? n - new Date().getDate() : 0;
     var col = pc > 1 ? 'var(--neg)' : pc > 0.85 ? 'var(--amber)' : 'var(--pos)';
@@ -757,27 +772,27 @@ function saveTaksit() {
 /* ----- Görünüm: renk paletleri ----- */
 var PK = ['--accent', '--accent-ink', '--bg', '--surface', '--ink', '--muted', '--line', '--soft', '--c1'];
 var PALS = {
-  komur: { n: 'Turuncu', sw: '#ff9a52',
-    l: ['#d9611a', '#ffffff', '#f6f4f1', '#ffffff', '#221e1a', '#756b60', '#e6e0d8', '#eee9e2', '#d9611a'],
-    d: ['#ff9a52', '#1f0e02', '#0d0c0b', '#232019', '#f7f2ec', '#bbaf9f', '#3d372f', '#2e2a24', '#ff9a52'] },
-  gece: { n: 'Gece mavisi', sw: '#8aa4ff',
-    l: ['#2f4bd0', '#ffffff', '#f3f5fb', '#ffffff', '#121a33', '#5b6788', '#dde2f2', '#e8ecf8', '#2f4bd0'],
-    d: ['#8aa4ff', '#0b1230', '#070c1c', '#16203f', '#f0f3ff', '#a9b5dc', '#2f3d70', '#1f2b55', '#8aa4ff'] },
   cam: { n: 'Camgöbeği', sw: '#22d3ee',
     l: ['#0b8aa3', '#ffffff', '#f1f8fa', '#ffffff', '#0f2328', '#527580', '#d6e6eb', '#e4f0f4', '#0b8aa3'],
     d: ['#38d5f5', '#031b26', '#071622', '#12304a', '#eef9ff', '#a7cde6', '#2c5d80', '#1a3f5e', '#38d5f5'] },
+  gece: { n: 'Gece mavisi', sw: '#8aa4ff',
+    l: ['#2f4bd0', '#ffffff', '#f3f5fb', '#ffffff', '#121a33', '#5b6788', '#dde2f2', '#e8ecf8', '#2f4bd0'],
+    d: ['#8aa4ff', '#0b1230', '#070c1c', '#16203f', '#f0f3ff', '#a9b5dc', '#2f3d70', '#1f2b55', '#8aa4ff'] },
   yesil: { n: 'Yeşil', sw: '#4ade80',
     l: ['#1a8f4d', '#ffffff', '#f2f8f4', '#ffffff', '#10241a', '#587265', '#d9e7de', '#e6f1ea', '#1a8f4d'],
     d: ['#4ade80', '#04160b', '#050e08', '#0e2216', '#ebfaf0', '#98c3a8', '#24472f', '#163021', '#4ade80'] },
-  pembe: { n: 'Açık pembe', sw: '#f9a8d4',
-    l: ['#d63b7c', '#ffffff', '#fdf2f7', '#ffffff', '#2a1220', '#85596f', '#f3dce8', '#f9e8f0', '#d63b7c'],
-    d: ['#f9a8d4', '#34102a', '#241320', '#3b2132', '#fff3f9', '#e0b8cc', '#62405a', '#4a2a3f', '#f9a8d4'] },
-  bordo: { n: 'Bordo', sw: '#b3203f',
-    l: ['#9b1b3a', '#ffffff', '#fbf3f4', '#ffffff', '#2b0d14', '#8a5a64', '#efd9dd', '#f6e6e9', '#9b1b3a'],
-    d: ['#ff7a8c', '#2e0610', '#1a0a0f', '#341621', '#fff2f4', '#e0aab5', '#66303f', '#44202d', '#ff7a8c'] },
   mor: { n: 'Mor', sw: '#b794f6',
     l: ['#6d3fd1', '#ffffff', '#f6f3fc', '#ffffff', '#1d1433', '#6f6590', '#e3dcf3', '#eee8f9', '#6d3fd1'],
     d: ['#b794f6', '#1a0b33', '#090613', '#1d1631', '#f5f0ff', '#b8abd9', '#3b2f5e', '#281f45', '#b794f6'] },
+  pembe: { n: 'Pembe', sw: '#f9a8d4',
+    l: ['#d63b7c', '#ffffff', '#fdf2f7', '#ffffff', '#2a1220', '#85596f', '#f3dce8', '#f9e8f0', '#d63b7c'],
+    d: ['#f9a8d4', '#34102a', '#241320', '#3b2132', '#fff3f9', '#e0b8cc', '#62405a', '#4a2a3f', '#f9a8d4'] },
+  bordo: { n: 'Kırmızı', sw: '#b3203f',
+    l: ['#9b1b3a', '#ffffff', '#fbf3f4', '#ffffff', '#2b0d14', '#8a5a64', '#efd9dd', '#f6e6e9', '#9b1b3a'],
+    d: ['#ff7a8c', '#2e0610', '#1a0a0f', '#341621', '#fff2f4', '#e0aab5', '#66303f', '#44202d', '#ff7a8c'] },
+  komur: { n: 'Turuncu', sw: '#ff9a52',
+    l: ['#d9611a', '#ffffff', '#f6f4f1', '#ffffff', '#221e1a', '#756b60', '#e6e0d8', '#eee9e2', '#d9611a'],
+    d: ['#ff9a52', '#1f0e02', '#0d0c0b', '#232019', '#f7f2ec', '#bbaf9f', '#3d372f', '#2e2a24', '#ff9a52'] },
   grafit: { n: 'Grafit', sw: '#e5e7eb',
     l: ['#2b2f36', '#ffffff', '#f4f5f6', '#ffffff', '#17181a', '#6b7078', '#e1e3e6', '#ebedef', '#2b2f36'],
     d: ['#e5e7eb', '#111214', '#09090a', '#1b1d20', '#f6f7f8', '#adb1b8', '#383b41', '#26292d', '#e5e7eb'] }
@@ -787,7 +802,7 @@ function applyUI() {
   var ui = S.ui || {}, root = document.documentElement;
   if (ui.mode === 'light' || ui.mode === 'dark') root.setAttribute('data-theme', ui.mode);
   else if (ui.setByMe) root.removeAttribute('data-theme');
-  if (!PALS[ui.palette]) ui.palette = 'komur';
+  if (!PALS[ui.palette]) ui.palette = 'cam';
   var p = PALS[ui.palette];
   PK.forEach(function (k, i) { if (p && p.l) root.style.setProperty(k, (isDark() ? p.d : p.l)[i]); else root.style.removeProperty(k); });
 }
@@ -851,8 +866,10 @@ function renderAyar() {
   var el = document.getElementById('v-ayar'), n = S.anchors.nakit;
   var h = '<div class="card"><h2>Görünüm</h2><div class="seg" style="margin-bottom:12px">' +
     [['auto', 'Otomatik'], ['light', 'Açık'], ['dark', 'Koyu']].map(function (m) { return '<button data-mode="' + m[0] + '" class="' + ((S.ui.mode || 'auto') === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') +
-    '</div><div class="cats">' + Object.keys(PALS).map(function (k) { return '<button data-pal="' + k + '" class="' + (S.ui.palette === k ? 'on' : '') + '" style="display:inline-flex;gap:8px;align-items:center"><i style="width:14px;height:14px;border-radius:50%;background:' + PALS[k].sw + ';display:inline-block"></i>' + PALS[k].n + '</button>'; }).join('') + '</div></div>';
-  h += '<div class="card"><h2>Aylık harcama hedefi</h2><p class="hint" style="margin:0 0 10px">Bir ay için harcama sınırı koy, Özet sayfasında ne kadarına geldiğini göstereyim. Boş bırakırsan hedef gösterilmez.</p><input class="field" id="goalset" inputmode="decimal" placeholder="Örn. 8.000" value="' + (S.goal ? String(S.goal).replace('.', ',') : '') + '" style="margin:0"></div>';
+    '</div><div class="pals">' + Object.keys(PALS).map(function (k) { return '<button data-pal="' + k + '" class="' + (S.ui.palette === k ? 'on' : '') + '"><i style="background:' + PALS[k].sw + '"></i><span>' + PALS[k].n + '</span></button>'; }).join('') + '</div></div>';
+  if (!GM) GM = mk(todayStr());
+  var gown = S.goals && S.goals[GM] !== undefined, gval = goalFor(GM);
+  h += '<div class="card"><h2>Aylık harcama hedefi</h2><div class="mnav" style="justify-content:center;margin:2px 0 8px"><button data-gm="-1" aria-label="Önceki ay">‹</button><span>' + monthName(GM) + '</span><button data-gm="1" aria-label="Sonraki ay">›</button></div><p class="hint" style="margin:0 0 10px">' + (gown ? 'Bu ay için hedef. ' : gval ? 'Önceki aydan geliyor, değiştirirsen sadece bu aydan itibaren geçerli olur. ' : 'Bu ay için hedef yok. ') + 'Boş bırakırsan hedef gösterilmez.</p><input class="field" id="goalset" inputmode="decimal" placeholder="Örn. 8.000" value="' + (gval ? String(gval).replace('.', ',') : '') + '" style="margin:0"></div>';
   h += lockCard() + undoCard();
   h += '<div class="card"><h2>Bakiyeler</h2><div class="bal">' +
     '<div class="r"><div class="l">Nakit (şu an elimdeki)<small>Bir kez yaz, sonrası otomatik</small></div><input inputmode="decimal" id="nakitset" value="' + String(Math.round(balances().nakit * 100) / 100).replace('.', ',') + '" aria-label="Nakit bakiye"></div>' +
@@ -907,21 +924,7 @@ function defaultDate(kind, cat) {
 }
 var ADDLBL = { 'Verilen Borç': 'Borç verdim', 'Aldığım Borç': 'Borç aldım' };
 function addLbl(c) { return ADDLBL[c] || c.replace('Gelir - ', ''); }
-function calcExpr(s) {
-  s = String(s).replace(/[×xX]/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
-  if (!/^[0-9.,+\-*\/()]+$/.test(s)) return null;
-  var toks = [], re = /(\d[\d.]*(?:,\d+)?|,\d+)|([+\-*\/()])/g, m, last = 0;
-  while ((m = re.exec(s))) { if (m.index !== last) return null; last = re.lastIndex; toks.push(m[1] !== undefined ? { n: numOf0(m[1]) } : { o: m[2] }); }
-  if (last !== s.length || !toks.length) return null;
-  var i = 0;
-  function ex() { var v = tm(); while (i < toks.length && (toks[i].o === '+' || toks[i].o === '-')) { var o = toks[i++].o, r = tm(); if (r == null || v == null) return null; v = o === '+' ? v + r : v - r; } return v; }
-  function tm() { var v = fc(); while (i < toks.length && (toks[i].o === '*' || toks[i].o === '/')) { var o = toks[i++].o, r = fc(); if (r == null || v == null) return null; v = o === '*' ? v * r : (r === 0 ? null : v / r); } return v; }
-  function fc() { var t = toks[i++]; if (!t) return null; if (t.n !== undefined) return t.n; if (t.o === '-') { var u = fc(); return u == null ? null : -u; } if (t.o === '(') { var v = ex(); if (!toks[i] || toks[i].o !== ')') return null; i++; return v; } return null; }
-  var res = ex(); if (res == null || i !== toks.length || !isFinite(res)) return null;
-  return Math.round(res * 100) / 100;
-}
-function isExpr(v) { return /[0-9)][\s]*[+\-*\/×x÷−]\s*[0-9(,]/.test(String(v == null ? '' : v)); }
-function numOf(v) { if (isExpr(v)) { var c = calcExpr(v); if (c != null) return c; } return numOf0(v); }
+function numOf(v) { return numOf0(v); }
 function numOf0(v) { var x = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return isNaN(x) ? 0 : x; }
 function addNames(D) { return String(D.who || '').split(/[,;+&\n]+|\s+ve\s+|\s+/).map(function (x) { return x.trim(); }).filter(Boolean); }
 function addSplitInfo(D) {
@@ -943,7 +946,6 @@ function drawAdd() {
     (D.all || list.length <= top.length ? '' : '<button data-act="addall" style="color:var(--accent);font-weight:600">Diğerleri ▾</button>') + '</div>';
   var h = '<h3>Ekle</h3><div class="seg"><button data-kind="harcama" class="' + (!gelir ? 'on' : '') + '">Harcama</button><button data-kind="gelir" class="' + (gelir ? 'on' : '') + '">Gelir</button><button data-act="pdf">PDF yükle</button></div>' +
     '<input class="amt" id="f-amt" inputmode="decimal" placeholder="0" value="' + esc(D.amt) + '" aria-label="Tutar">' +
-    '<div class="calcrow">' + [['+', '+'], ['-', '−'], ['*', '×'], ['/', '÷']].map(function (o) { return '<button data-op="' + o[0] + '" aria-label="' + o[1] + '">' + o[1] + '</button>'; }).join('') + '<span id="calcsum" class="hint"></span></div>' +
     '<div class="step">' + (gelir ? '1 · Nereden geldi?' : '1 · Ne için harcadın?') + '</div>' + chips;
   if (debt) h += '<input class="field" id="f-desc" placeholder="Kimin adı? (örn. ali)" value="' + esc(D.desc) + '"><div class="hint">' + (D.cat === 'Verilen Borç' ? 'Birine borç verdiysen' : 'Birinden borç aldıysan') + ' adını yaz; borç takibi bu isme göre yapılır.</div>';
   if (!gelir && !debt) {
@@ -1745,7 +1747,7 @@ function loadDemo() {
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button,[data-edit],[data-sel]'); if (!b) { if (e.target.id === 'scrim') closeSheet(); else if (e.target.closest('#v-ozet .hero, #v-yatirim .hero')) toggleEye(); return; }
   var d = b.dataset;
-  if (d.op !== undefined) { var fa = document.getElementById('f-amt'); if (fa && fa.value && !/[+\-*\/]$/.test(fa.value)) { fa.value += d.op; fa.focus(); calcPrev(); } return; }
+  if (d.gm !== undefined) { GM = addMonth(GM || mk(todayStr()), +d.gm); renderAyar(); return; }
   if (d.yo !== undefined) { openYo(d.yo); return; }
   if (d.ylp !== undefined && DRAFT && DRAFT.yt) { yLink(DRAFT.yt, d.ylp); return; }
   if (d.yt !== undefined) { openYt(d.yt); return; }
@@ -1845,7 +1847,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'cnow') { cloudPush(true); }
   else if (act === 'cpull') { cloudPull(); }
   else if (act === 'cpullno') { PULL = null; document.getElementById('cbox').innerHTML = ''; }
-  else if (act === 'cpullyes') { if (PULL && PULL.tx) { S = PULL; PULL = null; if (!S.use) S.use = {}; if (!S.installments) S.installments = []; if (!S.ui || !S.ui.v2) S.ui = { palette: 'komur', mode: 'dark', setByMe: true, v2: 1 }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} applyUI(); render(); toast('Buluttan yüklendi'); } }
+  else if (act === 'cpullyes') { if (PULL && PULL.tx) { S = PULL; PULL = null; if (!S.use) S.use = {}; if (!S.installments) S.installments = []; if (!S.ui || !S.ui.v2) S.ui = { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} applyUI(); render(); toast('Buluttan yüklendi'); } }
   else if (act === 'backup') {
     var txt = JSON.stringify(S);
     (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('Yedek panoya kopyalandı. Bir yere yapıştırıp sakla.'); }, function () {
@@ -1858,12 +1860,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'wipe') { document.getElementById('restorebox').innerHTML = '<div class="q" style="margin-top:12px"><b>Tüm veriler silinsin mi?</b><div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn danger" data-act="dowipe">Evet, sil</button></div></div>'; }
   else if (act === 'dowipe') { S = emptyState(); save(); VIEW = 'ozet'; render(); toast('Silindi'); }
 });
-function calcPrev() {
-  var fa = document.getElementById('f-amt'), cs = document.getElementById('calcsum'); if (!fa || !cs) return;
-  var c = isExpr(fa.value) ? calcExpr(fa.value) : null; cs.textContent = c != null ? '= ' + c.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ₺' : '';
-}
 document.addEventListener('input', function (e) {
-  if (e.target.id === 'f-amt') calcPrev();
   if (e.target.id === 'q') { QUERY = e.target.value; var pos = e.target.selectionStart; renderHareket(); var q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); }
   if (e.target.id === 'f-date' && DRAFT) DRAFT.touchedDate = true;
   if (DRAFT && DRAFT.kind && (e.target.id === 'f-amt' || e.target.id === 'f-who' || e.target.id === 'f-share')) {
@@ -1872,8 +1869,7 @@ document.addEventListener('input', function (e) {
   }
 });
 document.addEventListener('change', function (e) {
-  if (e.target.id === 'f-amt' && isExpr(e.target.value)) { var cv0 = calcExpr(e.target.value); if (cv0 != null && cv0 > 0) { e.target.value = String(cv0).replace('.', ','); if (DRAFT) DRAFT.amt = e.target.value; calcPrev(); } }
-  if (e.target.id === 'goalset') { var gv = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.')); S.goal = gv > 0 ? gv : 0; save(); toast(S.goal ? 'Hedef kaydedildi' : 'Hedef kaldırıldı'); }
+  if (e.target.id === 'goalset') { var gv = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.')); if (!S.goals) goalsMig(); S.goals[GM || mk(todayStr())] = gv > 0 ? gv : 0; save(); toast(gv > 0 ? 'Hedef kaydedildi' : 'Hedef kaldırıldı'); renderAyar(); }
   if (e.target.dataset && e.target.dataset.man) {
     var v = parseFloat(String(e.target.value).replace(/\./g, '').replace(',', '.'));
     S.manual[e.target.dataset.man] = isNaN(v) ? 0 : v; if (!S.manualAt) S.manualAt = {}; S.manualAt[e.target.dataset.man] = Date.now(); save(); render();
@@ -2182,21 +2178,64 @@ function overlayOpen() { return document.getElementById('sheet').classList.conta
   }
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 })();
-/* sekmeler arası kaydırma */
+/* sekmeler arası kaydırma (parmağı takip eder) */
 (function () {
-  var ORD = ['ozet', 'hareket', 'analiz', 'ayar'], x0 = 0, y0 = 0, t0 = 0, ok = false;
+  var ORD = ['ozet', 'hareket', 'analiz', 'ayar'], x0 = 0, y0 = 0, t0 = 0, ok = false, lock = false, cur = null, nb = null, nbName = '', W = 360, busy = false, app = document.getElementById('app');
+  var R = { ozet: renderOzet, hareket: renderHareket, analiz: renderAnaliz, ayar: renderAyar };
   function blocked(el) {
     for (var n = el; n && n !== document.body; n = n.parentElement) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') return true; if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; }
     return false;
   }
-  document.addEventListener('touchstart', function (e) { var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); var lk = document.getElementById('lock'); ok = e.touches.length === 1 && !overlayOpen() && !(lk && !lk.hidden) && !blocked(e.target); }, { passive: true });
-  document.addEventListener('touchend', function (e) {
-    if (!ok) return; ok = false; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.7 || Date.now() - t0 > 700) return;
-    if (ORD.indexOf(VIEW) < 0) return; var i = ORD.indexOf(VIEW) + (dx < 0 ? 1 : -1); if (i < 0 || i >= ORD.length) return;
-    VIEW = ORD[i]; render(); window.scrollTo(0, 0);
-    var v = document.getElementById('v-' + VIEW); v.classList.remove('sR', 'sL'); void v.offsetWidth; v.classList.add(dx < 0 ? 'sR' : 'sL');
+  function clean() {
+    if (nb) { nb.style.cssText = ''; nb.classList.remove('noanim'); }
+    if (cur) { cur.style.cssText = ''; }
+    app.style.position = ''; document.documentElement.style.overflowX = ''; nb = null; nbName = ''; lock = false;
+  }
+  function setNb(name) {
+    if (nbName === name) return;
+    if (nb) { nb.style.cssText = ''; nb.classList.remove('noanim'); nb = null; }
+    nbName = name; if (!name) return;
+    R[name](); nb = document.getElementById('v-' + name);
+    nb.classList.add('noanim');
+    nb.style.cssText = 'display:block;position:absolute;left:0;right:0;top:' + (cur.offsetTop + window.scrollY) + 'px;will-change:transform';
+  }
+  document.addEventListener('touchstart', function (e) {
+    if (busy) { ok = false; return; }
+    var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); lock = false;
+    var lk = document.getElementById('lock'); ok = e.touches.length === 1 && ORD.indexOf(VIEW) >= 0 && !overlayOpen() && !(lk && !lk.hidden) && !blocked(e.target);
   }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!ok) return; var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (!lock) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { ok = false; return; }
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      lock = true; cur = document.getElementById('v-' + VIEW); W = app.clientWidth || 360;
+      app.style.position = 'relative'; document.documentElement.style.overflowX = 'hidden'; cur.style.willChange = 'transform';
+    }
+    if (e.cancelable) e.preventDefault();
+    var i = ORD.indexOf(VIEW) + (dx < 0 ? 1 : -1), valid = i >= 0 && i < ORD.length;
+    if (!valid) { setNb(''); cur.style.transform = 'translateX(' + (dx * 0.25) + 'px)'; return; }
+    setNb(ORD[i]);
+    cur.style.transform = 'translateX(' + dx + 'px)'; nb.style.transform = 'translateX(' + (dx + (dx < 0 ? W : -W)) + 'px)';
+  }, { passive: false });
+  function finish(e) {
+    if (!ok || !lock) { ok = false; return; } ok = false;
+    var t = (e.changedTouches && e.changedTouches[0]) || { clientX: x0 }, dx = t.clientX - x0, v = Math.abs(dx) / Math.max(1, Date.now() - t0);
+    var go = nb && (Math.abs(dx) > W * 0.28 || (v > 0.45 && Math.abs(dx) > 40)), tr = 'transform .24s cubic-bezier(.2,.8,.2,1)';
+    busy = true; cur.style.transition = tr; if (nb) nb.style.transition = tr;
+    if (go) { cur.style.transform = 'translateX(' + (dx < 0 ? -W : W) + 'px)'; nb.style.transform = 'translateX(0)'; }
+    else { cur.style.transform = 'translateX(0)'; if (nb) nb.style.transform = 'translateX(' + (dx < 0 ? W : -W) + 'px)'; }
+    var target = go ? nbName : null, c0 = cur, n0 = nb;
+    setTimeout(function () {
+      if (n0) n0.classList.add('noanim');
+      clean(); c0.style.cssText = '';
+      if (target) { VIEW = target; render(); window.scrollTo(0, 0); var el = document.getElementById('v-' + VIEW); el.classList.add('noanim'); setTimeout(function () { el.classList.remove('noanim'); }, 600); }
+      else if (n0) { n0.style.display = ''; }
+      busy = false;
+    }, 250);
+  }
+  document.addEventListener('touchend', finish, { passive: true });
+  document.addEventListener('touchcancel', finish, { passive: true });
 })();
 setTimeout(checkUpdate, 2500);
 setTimeout(function () { if (S.yat && S.yat.tx && S.yat.tx.length) fetchPrices(false); }, 1500);
