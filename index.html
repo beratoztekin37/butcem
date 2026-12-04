@@ -399,7 +399,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 34, KEY = 'butcem.v1';
+var VER = 35, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -2119,6 +2119,7 @@ function drawYadd() {
     h += '<div class="step">4 · Tarih</div><input class="field" id="y-date" type="date" value="' + D.date + '" style="margin-top:6px">' +
       '<div class="step">5 · ' + (D.side === 'al' ? 'Parayı nereden ödedin?' : 'Para nereye girdi?') + '</div><div class="seg" id="ypayseg" style="margin:8px 0 0;flex-wrap:wrap">' +
       [['none', 'Bakiyeyi etkileme'], ['nakit', 'Nakit'], ['garanti', 'Garanti'], ['ziraat', 'Ziraat']].map(function (p) { return '<button data-ypay="' + p[0] + '" class="' + (D.pay === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>' +
+      (D.side === 'sat' && (D.pay === 'garanti' || D.pay === 'ziraat') ? '<div class="step">Bir kısmı elden nakit geldiyse kaç ₺? (boş = hepsi hesaba)</div><input class="field" id="y-cash" inputmode="decimal" placeholder="örn. 1200" value="' + esc(D.cash || '') + '" style="margin-top:6px">' : '') +
       '<div class="hint">' + (D.pay === 'none' ? 'Eskiden aldığın ya da hediye/tahsilat olarak gelen varlıklar için bunu seç, bakiyen değişmez.' : 'Seçtiğin hesabın bakiyesi ' + (D.side === 'al' ? 'düşer' : 'artar') + '; Hareketler’de “Yatırım” olarak görünür, gider sayılmaz.') + '</div>' +
       '<input class="field" id="y-note" placeholder="Not (istersen)" value="' + esc(D.note) + '">';
   }
@@ -2127,7 +2128,7 @@ function drawYadd() {
 }
 function readY() {
   var D = DRAFT; if (!D || !D.yat) return;
-  [['y-qty', 'qty'], ['y-price', 'price'], ['y-date', 'date'], ['y-note', 'note'], ['y-name', 'name']].forEach(function (x) { var e = document.getElementById(x[0]); if (e) D[x[1]] = e.value; });
+  [['y-qty', 'qty'], ['y-price', 'price'], ['y-date', 'date'], ['y-note', 'note'], ['y-name', 'name'], ['y-cash', 'cash']].forEach(function (x) { var e = document.getElementById(x[0]); if (e) D[x[1]] = e.value; });
 }
 function saveY() {
   readY(); var D = DRAFT, Y = yatS(), code = D.code;
@@ -2144,7 +2145,14 @@ function saveY() {
     var tot = Math.round(qty * price * 100) / 100, I = yInfo(code), bid = uid();
     var b = { id: bid, date: t.date, desc: (D.side === 'al' ? 'Alım: ' : 'Satım: ') + I.n + ' ' + fq(qty) + ' ' + I.u, amt: D.side === 'al' ? -tot : tot, cat: 'Yatırım', src: D.pay === 'garanti' ? 'garanti' : D.pay === 'nakit' ? 'nakit' : 'diger', manual: true, at: Date.now(), key: 'y|' + id };
     if (D.pay === 'garanti') b.pend = true; if (D.pay === 'ziraat') b.acct = 'ziraat';
-    S.tx.push(b); t.txId = bid;
+    var cash = D.side === 'sat' && (D.pay === 'garanti' || D.pay === 'ziraat') ? Math.min(numP(D.cash), tot) : 0;
+    if (cash > 0) {
+      b.amt = Math.round((tot - cash) * 100) / 100;
+      var cid = uid();
+      S.tx.push({ id: cid, date: t.date, desc: 'Satım (elden nakit): ' + I.n + ' ' + fq(qty) + ' ' + I.u, amt: cash, cat: 'Yatırım', src: 'nakit', manual: true, at: Date.now(), key: 'y|' + id + '|n' });
+      t.txId2 = cid;
+    }
+    if (b.amt !== 0) { S.tx.push(b); t.txId = bid; }
   }
   Y.tx.push(t); save(); closeSheet(); VIEW = 'yatirim'; render(); toast(D.side === 'al' ? 'Alım kaydedildi' : 'Satım kaydedildi');
   if (!yPrice(code)) fetchPrices(true);
@@ -2182,7 +2190,7 @@ function yCost() {
 }
 function yDel() {
   var Y = yatS(), id = DRAFT && DRAFT.yt; var t = Y.tx.filter(function (x) { return x.id === id; })[0]; if (!t) return;
-  Y.tx = Y.tx.filter(function (x) { return x.id !== id; }); if (t.txId) S.tx = S.tx.filter(function (x) { return x.id !== t.txId; });
+  Y.tx = Y.tx.filter(function (x) { return x.id !== id; }); S.tx = S.tx.filter(function (x) { return x.id !== t.txId && x.id !== t.txId2; });
   save(); closeSheet(); render(); toast('Silindi');
 }
 function yOnur() {
