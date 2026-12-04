@@ -22,12 +22,19 @@
   --c1:#4fb3bf; --c2:#f0b24d; --c3:#7ea4f5; --c4:#f08a74; --c5:#9cc95b; --c6:#be94d6; --c7:#8aa0a6;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); color-scheme:dark}
 *{box-sizing:border-box}
-html,body{height:100%}
+html,body{height:100%;overflow:hidden}
 body{background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);color:var(--ink);font:14px/1.45 var(--font-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input,select,textarea{font:inherit;color:inherit}
 .num{font-family:var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-#app{max-width:560px;margin:0 auto;min-height:100%;padding-bottom:104px;position:relative}
+#app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative}
+#pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
+#pager::-webkit-scrollbar{display:none}
+#pager .view{display:block;flex:0 0 100%;box-sizing:border-box;height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;scroll-snap-stop:always;scrollbar-width:none;padding:0 max(16px,env(safe-area-inset-right,0px)) 112px max(16px,env(safe-area-inset-left,0px));animation:none}
+#pager .view::-webkit-scrollbar{display:none}
+#pager .view>*{animation:none!important}
+#v-yatirim{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-bottom:112px;scrollbar-width:none;animation:none}
+.yv #pager{display:none}
 .view{display:none;animation:rise .35s ease both}
 .view.on{display:block}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -41,7 +48,7 @@ input,select,textarea{font:inherit;color:inherit}
 #splash b{font:700 24px var(--font-display);letter-spacing:.01em;opacity:0;transform:translateY(6px);animation:fadeup .45s .35s ease forwards}
 @keyframes pop{to{transform:scale(1);opacity:1}}@keyframes shine{to{transform:translateX(160px)}}@keyframes fadeup{to{opacity:1;transform:none}}
 /* header */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+.top{flex:none;position:relative;z-index:5;background:radial-gradient(110% 38% at 50% -6%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 72%) fixed no-repeat,var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .top h1{font:700 20px var(--font-display);margin:0}
 .mnav{display:flex;align-items:center;gap:4px}
@@ -156,10 +163,15 @@ nav svg{width:22px;height:22px}
 nav .plus{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;margin:-26px auto 0;box-shadow:0 8px 20px rgba(31,92,102,.35)}
 nav .plus svg{width:26px;height:26px}
 /* sheets */
-.scrim{position:fixed;inset:0;background:rgba(5,15,17,.5);z-index:30;opacity:0;visibility:hidden;transition:opacity .25s}
+.scrim{position:fixed;inset:0;background:rgba(5,15,17,.5);z-index:30;opacity:0;visibility:hidden;transition:opacity .4s ease,visibility .4s}
 .scrim.on{opacity:1;visibility:visible}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--bg);border-radius:22px 22px 0 0;max-height:92%;overflow-y:auto;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding:10px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--bg);border-radius:22px 22px 0 0;max-height:92%;overflow-y:auto;transform:translateY(105%);transition:transform .5s cubic-bezier(.22,1,.36,1);will-change:transform;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-right,0px))}
 .sheet.on{transform:none}
+.sheet:not(.on){transition-duration:.3s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+.sheet.on .in{animation:sheetin .55s cubic-bezier(.22,1,.36,1) both}
+@keyframes sheetin{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+nav .plus svg{transition:transform .45s cubic-bezier(.22,1,.36,1)}
+body.sheeton nav .plus svg{transform:rotate(135deg)}
 .sheet .in{max-width:560px;margin:0 auto}
 .sheet .grab{height:30px;margin:-10px -16px 2px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .sheet .grab::after{content:'';width:44px;height:5px;border-radius:3px;background:var(--muted);opacity:.55}
@@ -278,10 +290,12 @@ textarea.field{min-height:84px;font:12px ui-monospace,monospace}
 
 <div id="app">
   <div class="top"><h1 id="vt">Özet</h1><div class="mnav" id="mnav"></div></div>
-  <section class="view on" id="v-ozet"></section>
-  <section class="view" id="v-hareket"></section>
-  <section class="view" id="v-analiz"></section>
-  <section class="view" id="v-ayar"></section>
+  <div id="pager">
+    <section class="view on" id="v-ozet"></section>
+    <section class="view" id="v-hareket"></section>
+    <section class="view" id="v-analiz"></section>
+    <section class="view" id="v-ayar"></section>
+  </div>
   <section class="view" id="v-yatirim"></section>
 </div>
 
@@ -385,7 +399,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 32, KEY = 'butcem.v1';
+var VER = 33, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -894,19 +908,53 @@ function toggleEye() {
   if (VIEW === 'yatirim') { YSHOW = !YSHOW; render(); return; }
   HIDE = !HIDE; try { localStorage.setItem('butcem.hide', HIDE ? '1' : '0'); } catch (e) {} render();
 }
-function render() {
-  if (VIEW === 'yatirim' && LASTVIEW !== 'yatirim') YSHOW = false; LASTVIEW = VIEW;
+var ORDV = ['ozet', 'hareket', 'analiz', 'ayar'], RV = { ozet: renderOzet, hareket: renderHareket, analiz: renderAnaliz, ayar: renderAyar }, PBUSY = false, pbT = 0, rOT = 0;
+function pagerEl() { return document.getElementById('pager'); }
+function pagerW() { return pagerEl().clientWidth || 360; }
+function chrome() {
   document.getElementById('vt').textContent = TITLES[VIEW];
   var nav = document.getElementById('mnav');
   nav.innerHTML = VIEW === 'yatirim' ? '<button data-go="ozet" aria-label="Geri" style="width:auto;border-radius:18px;padding:0 12px;font-weight:600">‹ Özet</button>' + eyeBtn() : VIEW === 'ayar' ? '' : eyeBtn() + '<button data-m="-1" aria-label="Önceki ay">‹</button><span>' + monthName(MONTH) + '</span><button data-m="1" aria-label="Sonraki ay">›</button>';
   document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + VIEW); });
   document.querySelectorAll('nav .t').forEach(function (b) { b.classList.toggle('on', b.dataset.go === VIEW); });
-  ({ ozet: renderOzet, hareket: renderHareket, analiz: renderAnaliz, ayar: renderAyar, yatirim: renderYatirim })[VIEW]();
 }
+function syncPager() {
+  if (PBUSY) return; var i = ORDV.indexOf(VIEW); if (i < 0) return;
+  var pg = pagerEl(), x = i * pagerW();
+  if (Math.abs(pg.scrollLeft - x) > 2) { pg.style.scrollSnapType = 'none'; pg.scrollLeft = x; requestAnimationFrame(function () { pg.style.scrollSnapType = ''; }); }
+}
+function renderOthers() { if (VIEW === 'yatirim') return; ORDV.forEach(function (n) { if (n !== VIEW) RV[n](); }); }
+function render() {
+  if (VIEW === 'yatirim' && LASTVIEW !== 'yatirim') YSHOW = false; LASTVIEW = VIEW;
+  chrome();
+  document.body.classList.toggle('yv', VIEW === 'yatirim');
+  if (VIEW === 'yatirim') { renderYatirim(); return; }
+  RV[VIEW](); syncPager();
+  clearTimeout(rOT); rOT = setTimeout(renderOthers, 70);
+}
+function scrollTop0() { var el = document.getElementById('v-' + VIEW); if (el) el.scrollTop = 0; }
+function goView(n) {
+  var gi = ORDV.indexOf(n), cur = ORDV.indexOf(VIEW);
+  if (gi >= 0 && cur >= 0) {
+    if (n === VIEW) { var el = document.getElementById('v-' + n); if (el) el.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else pagerEl().scrollTo({ left: gi * pagerW(), behavior: 'smooth' });
+    return;
+  }
+  VIEW = n; render(); scrollTop0();
+}
+(function () {
+  var pg = pagerEl();
+  pg.addEventListener('scroll', function () {
+    PBUSY = true; clearTimeout(pbT); pbT = setTimeout(function () { PBUSY = false; }, 160);
+    if (VIEW === 'yatirim') return;
+    var i = Math.max(0, Math.min(ORDV.length - 1, Math.round(pg.scrollLeft / pagerW())));
+    if (ORDV[i] !== VIEW) { VIEW = ORDV[i]; LASTVIEW = VIEW; chrome(); }
+  }, { passive: true });
+})();
 
 /* ================= Paneller ================= */
-function openSheet(html) { document.getElementById('sheetbody').innerHTML = html; document.getElementById('sheet').classList.add('on'); document.getElementById('scrim').classList.add('on'); document.getElementById('sheet').scrollTop = 0; }
-function closeSheet() { document.getElementById('sheet').classList.remove('on'); document.getElementById('scrim').classList.remove('on'); DRAFT = null; }
+function openSheet(html) { document.getElementById('sheetbody').innerHTML = html; document.getElementById('sheet').classList.add('on'); document.getElementById('scrim').classList.add('on'); document.body.classList.add('sheeton'); document.getElementById('sheet').scrollTop = 0; }
+function closeSheet() { document.getElementById('sheet').classList.remove('on'); document.getElementById('scrim').classList.remove('on'); document.body.classList.remove('sheeton'); DRAFT = null; }
 function sortedCats(kind) {
   var base = kind === 'gelir' ? INC_SIRA.filter(function (c) { return c !== 'Gelir - borç'; }).concat(['Aldığım Borç']) : SIRA;
   return base.slice().sort(function (a, b) { var d = (S.use[b] || 0) - (S.use[a] || 0); return d || base.indexOf(a) - base.indexOf(b); });
@@ -969,7 +1017,7 @@ function drawAdd() {
 }
 function openSheetKeep(html) {
   var sb = document.getElementById('sheetbody'), had = document.getElementById('sheet').classList.contains('on');
-  sb.innerHTML = html; document.getElementById('sheet').classList.add('on'); document.getElementById('scrim').classList.add('on');
+  sb.innerHTML = html; document.body.classList.add('sheeton'); document.getElementById('sheet').classList.add('on'); document.getElementById('scrim').classList.add('on');
   if (!had) document.getElementById('sheet').scrollTop = 0;
 }
 function readAddInputs() {
@@ -1763,7 +1811,7 @@ document.addEventListener('click', function (e) {
   if (d.gkeep !== undefined) { if (GKEEP[d.gkeep]) delete GKEEP[d.gkeep]; else GKEEP[d.gkeep] = 1; drawGece(); return; }
   if (d.person !== undefined) { openPerson(d.person); return; }
   if (d.pskip !== undefined) { if (PSKIP[d.pskip]) delete PSKIP[d.pskip]; else PSKIP[d.pskip] = 1; drawPDF(); return; }
-  if (d.go) { VIEW = d.go; render(); window.scrollTo(0, 0); return; }
+  if (d.go) { goView(d.go); return; }
   if (b.id === 'addbtn') { openAdd('harcama'); return; }
   if (d.m) { MONTH = addMonth(MONTH, +d.m); render(); return; }
   if (d.open !== undefined) { OPEN[d.open] = !OPEN[d.open]; var pill = b.parentNode.querySelector('.pill'); if (pill) pill.style.display = OPEN[d.open] ? '' : 'none'; return; }
@@ -2160,7 +2208,7 @@ function overlayOpen() { return document.getElementById('sheet').classList.conta
     var lk = document.getElementById('lock');
     if (lk && !lk.hidden) { ensureTrap(); return; }
     if (overlayOpen()) { closeSheet(); ensureTrap(); return; }
-    if (VIEW !== 'ozet') { VIEW = 'ozet'; render(); window.scrollTo(0, 0); ensureTrap(); return; }
+    if (VIEW !== 'ozet') { goView('ozet'); ensureTrap(); return; }
     EXITAT = Date.now(); toast('Çıkmak için bir kez daha geri tuşuna dokun');
     setTimeout(function () { if (Date.now() - EXITAT >= 2000) ensureTrap(); }, 2100);
   });
@@ -2177,65 +2225,6 @@ function overlayOpen() { return document.getElementById('sheet').classList.conta
     else sh.style.transform = '';
   }
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
-})();
-/* sekmeler arası kaydırma (parmağı takip eder) */
-(function () {
-  var ORD = ['ozet', 'hareket', 'analiz', 'ayar'], x0 = 0, y0 = 0, t0 = 0, ok = false, lock = false, cur = null, nb = null, nbName = '', W = 360, busy = false, app = document.getElementById('app');
-  var R = { ozet: renderOzet, hareket: renderHareket, analiz: renderAnaliz, ayar: renderAyar };
-  function blocked(el) {
-    for (var n = el; n && n !== document.body; n = n.parentElement) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') return true; if (n.scrollWidth > n.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowX)) return true; }
-    return false;
-  }
-  function clean() {
-    if (nb) { nb.style.cssText = ''; nb.classList.remove('noanim'); }
-    if (cur) { cur.style.cssText = ''; }
-    app.style.position = ''; document.documentElement.style.overflowX = ''; nb = null; nbName = ''; lock = false;
-  }
-  function setNb(name) {
-    if (nbName === name) return;
-    if (nb) { nb.style.cssText = ''; nb.classList.remove('noanim'); nb = null; }
-    nbName = name; if (!name) return;
-    R[name](); nb = document.getElementById('v-' + name);
-    nb.classList.add('noanim');
-    nb.style.cssText = 'display:block;position:absolute;left:0;right:0;top:' + (cur.offsetTop + window.scrollY) + 'px;will-change:transform';
-  }
-  document.addEventListener('touchstart', function (e) {
-    if (busy) { ok = false; return; }
-    var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); lock = false;
-    var lk = document.getElementById('lock'); ok = e.touches.length === 1 && ORD.indexOf(VIEW) >= 0 && !overlayOpen() && !(lk && !lk.hidden) && !blocked(e.target);
-  }, { passive: true });
-  document.addEventListener('touchmove', function (e) {
-    if (!ok) return; var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-    if (!lock) {
-      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { ok = false; return; }
-      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-      lock = true; cur = document.getElementById('v-' + VIEW); W = app.clientWidth || 360;
-      app.style.position = 'relative'; document.documentElement.style.overflowX = 'hidden'; cur.style.willChange = 'transform';
-    }
-    if (e.cancelable) e.preventDefault();
-    var i = ORD.indexOf(VIEW) + (dx < 0 ? 1 : -1), valid = i >= 0 && i < ORD.length;
-    if (!valid) { setNb(''); cur.style.transform = 'translateX(' + (dx * 0.25) + 'px)'; return; }
-    setNb(ORD[i]);
-    cur.style.transform = 'translateX(' + dx + 'px)'; nb.style.transform = 'translateX(' + (dx + (dx < 0 ? W : -W)) + 'px)';
-  }, { passive: false });
-  function finish(e) {
-    if (!ok || !lock) { ok = false; return; } ok = false;
-    var t = (e.changedTouches && e.changedTouches[0]) || { clientX: x0 }, dx = t.clientX - x0, v = Math.abs(dx) / Math.max(1, Date.now() - t0);
-    var go = nb && (Math.abs(dx) > W * 0.28 || (v > 0.45 && Math.abs(dx) > 40)), tr = 'transform .24s cubic-bezier(.2,.8,.2,1)';
-    busy = true; cur.style.transition = tr; if (nb) nb.style.transition = tr;
-    if (go) { cur.style.transform = 'translateX(' + (dx < 0 ? -W : W) + 'px)'; nb.style.transform = 'translateX(0)'; }
-    else { cur.style.transform = 'translateX(0)'; if (nb) nb.style.transform = 'translateX(' + (dx < 0 ? W : -W) + 'px)'; }
-    var target = go ? nbName : null, c0 = cur, n0 = nb;
-    setTimeout(function () {
-      if (n0) n0.classList.add('noanim');
-      clean(); c0.style.cssText = '';
-      if (target) { VIEW = target; render(); window.scrollTo(0, 0); var el = document.getElementById('v-' + VIEW); el.classList.add('noanim'); setTimeout(function () { el.classList.remove('noanim'); }, 600); }
-      else if (n0) { n0.style.display = ''; }
-      busy = false;
-    }, 250);
-  }
-  document.addEventListener('touchend', finish, { passive: true });
-  document.addEventListener('touchcancel', finish, { passive: true });
 })();
 setTimeout(checkUpdate, 2500);
 setTimeout(function () { if (S.yat && S.yat.tx && S.yat.tx.length) fetchPrices(false); }, 1500);
