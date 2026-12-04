@@ -399,7 +399,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 35, KEY = 'butcem.v1';
+var VER = 36, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -1861,6 +1861,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'yadd') openYadd('', 'al');
   else if (act === 'ysave') saveY();
   else if (act === 'ydel') yDel();
+  else if (act === 'ypfix') { var yt = yatS().tx.filter(function (x) { return x.id === (DRAFT && DRAFT.yt); })[0], yv = numP((document.getElementById('y-fix') || {}).value); if (yt && yv > 0) { yt.price = yv; save(); closeSheet(); render(); toast('Maliyet düzeltildi'); } else toast('Geçerli bir fiyat yaz'); }
   else if (act === 'ycost') yCost();
   else if (act === 'yonur') yOnur();
   else if (act === 'yref') { fetchPrices(true); }
@@ -2174,7 +2175,7 @@ function openYt(id) {
   var Y = yatS(), t = Y.tx.filter(function (x) { return x.id === id; })[0]; if (!t) return; var I = yInfo(t.code);
   DRAFT = { yt: id };
   openSheetKeep('<h3>' + (t.side === 'al' ? 'Alım' : 'Satım') + ': ' + esc(I.n) + '</h3><div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">' + fdate(t.date) + '</div><div class="m num">' + fq(t.qty) + ' ' + esc(I.u) + '</div><div class="hint" style="margin:4px 0 0">' + (t.price ? 'Birim ' + fmt(t.price) + ' · toplam ' + fmt(t.qty * t.price) : 'Fiyat girilmemiş') + (t.note ? '<br>' + esc(t.note) : '') + (t.txId ? '<br>Hesap hareketi de silinir.' : '') + '</div></div>' +
-    (!t.txId && t.price > 0 ? '<div class="lbl">Bu parayı hesaptan düş</div><div class="seg" style="margin:8px 0 0"><button data-ylp="nakit">Nakit</button><button data-ylp="garanti">Garanti</button><button data-ylp="ziraat">Ziraat</button></div><div class="hint">Seçtiğin hesabın bakiyesi ' + (t.side === 'al' ? 'düşer' : 'artar') + '.</div>' : '') + '<div class="hint">Yanlış girdiysen sil ve yeniden ekle.</div><div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn danger" data-act="ydel">Sil</button></div>');
+    (!t.txId && t.price > 0 ? '<div class="lbl">Bu parayı hesaptan düş</div><div class="seg" style="margin:8px 0 0"><button data-ylp="nakit">Nakit</button><button data-ylp="garanti">Garanti</button><button data-ylp="ziraat">Ziraat</button></div><div class="hint">Seçtiğin hesabın bakiyesi ' + (t.side === 'al' ? 'düşer' : 'artar') + '.</div>' : '') + (t.side === 'al' && !t.txId ? '<div class="lbl">Birim maliyeti düzelt (₺)</div><div style="display:flex;gap:8px;margin-top:6px"><input class="field" id="y-fix" inputmode="decimal" placeholder="örn. 50" value="' + esc(t.price ? String(Math.round(t.price * 100) / 100).replace('.', ',') : '') + '" style="margin:0;flex:1"><button class="btn" data-act="ypfix">Kaydet</button></div>' : '') + '<div class="hint">Yanlış girdiysen sil ve yeniden ekle.</div><div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn danger" data-act="ydel">Sil</button></div>');
 }
 function yLink(id, pay) {
   var Y = yatS(), t = Y.tx.filter(function (x) { return x.id === id; })[0]; if (!t || t.txId || !(t.price > 0)) return;
