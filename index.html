@@ -399,7 +399,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 38, KEY = 'butcem.v1';
+var VER = 39, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -759,7 +759,7 @@ function renderOzet() {
   if (dn) h += '<div class="card"><h2>Nereye harcadım</h2>' + dn + '</div>';
   var mx = Math.max.apply(null, EXP.map(function (k) { return Math.abs(d.cat[k] || 0); }).concat([1]));
   h += '<div class="card"><h2>Harcamalar</h2>' + SIRA.filter(function (k) { return (d.cat[k] || 0) || (d.items[k] || []).length || OPEN[k]; }).map(function (k) {
-    var v0 = d.cat[k] || 0, v = HARIC.indexOf(k) >= 0 && v0 < 0 ? 0 : v0, ch = v0 || (d.items[k] || []).length || isDebt(k) ? chipsFor(k, d.items[k] || []) : [], open = OPEN[k];
+    var v0 = d.cat[k] || 0, v = isDebt(k) ? debtOpenMonth(k) : HARIC.indexOf(k) >= 0 && v0 < 0 ? 0 : v0, ch = v0 || (d.items[k] || []).length || isDebt(k) ? chipsFor(k, d.items[k] || []) : [], open = OPEN[k];
     return '<div class="catrow"><button class="h" data-open="' + esc(k) + '"><i class="dot" style="background:' + catColor(k) + '"></i><span class="n">' + esc(CL(k)) + '</span><span class="v num' + (v ? '' : ' z') + '">' + (v ? fmt(v) : '0,00 ₺') + '</span></button>' +
       (v ? '<div class="bar"><i data-w="' + Math.min(100, Math.abs(v) / mx * 100) + '" style="background:' + catColor(k) + '"></i></div>' : '') +
       (ch.length ? '<div class="pill"' + (open ? '' : ' style="display:none"') + '>' + ch.join('') + '</div>' : '') + '</div>';
@@ -1240,6 +1240,13 @@ function personOf(t) { return (aliasOf(t) || 'kişi').split(' ')[0].toLocaleLowe
 function CL(c) { c = String(c == null ? '' : c); return c === 'Nakit Geçişi' ? 'Para çekme/yatırma' : cap(c.replace('Gelir - ', 'Gelir: ')); }
 function cap(s) { return s.charAt(0).toLocaleUpperCase('tr') + s.slice(1); }
 /* net > 0: kişi bana borçlu, net < 0: ben borçluyum */
+/* bu ay verilen/alınan borçlardan hâlâ kapanmamış olan kısım */
+function debtOpenMonth(cat) {
+  var vb = cat === 'Verilen Borç', P = debtBook(), m = {}, sum = 0;
+  S.tx.forEach(function (t) { if (t.cat === cat && mk(t.date) === MONTH && (vb ? t.amt < 0 : t.amt > 0)) { var a = personOf(t); m[a] = (m[a] || 0) + Math.abs(t.amt); } });
+  Object.keys(m).forEach(function (a) { var n = P[a] ? P[a].net : 0, open = vb ? n : -n; if (open > 0.01) sum += Math.min(open, m[a]); });
+  return Math.round(sum * 100) / 100;
+}
 function debtBook() {
   var P = {};
   S.tx.filter(function (t) { return isDebt(t.cat) && String(t.key || '').indexOf('gecmis|') !== 0; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at || 0) - (b.at || 0); }).forEach(function (t) {
