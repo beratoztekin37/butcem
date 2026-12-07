@@ -446,7 +446,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 41, KEY = 'butcem.v1';
+var VER = 42, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -458,6 +458,7 @@ function load() {
   if (!S.ui || !S.ui.v2) S.ui = { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 };
   goalsMig();
   benzinMig();
+  if (!S.nospend) { try { var ns = localStorage.getItem('butcem.nospend'); if (ns) S.nospend = ns; } catch (e) {} }
   LASTRAW = JSON.stringify(S); LASTSIG = dataSig(); undoLoad();
 }
 function benzinMig() {
@@ -770,7 +771,7 @@ function animateCharts(root) {
 /* ================= Görünümler ================= */
 function ozetNotes(d) {
   var out = '', cur = MONTH === mk(todayStr()), td = todayStr();
-  var skip = ''; try { skip = localStorage.getItem('butcem.nospend') || ''; } catch (e) {}
+  var skip = S.nospend || '';
   if (cur && new Date().getHours() >= 18 && skip !== td && !S.tx.some(function (t) { return t.date === td && t.amt < 0 && t.cat !== 'Nakit Geçişi' && t.cat !== 'Yoksay'; })) {
     out += '<div class="card note"><div style="font-weight:600">Bugün henüz harcama girmedin</div><div class="hint" style="margin:2px 0 10px">Harcadıysan şimdi eklemeyi unutma.</div><div class="row2" style="margin:0"><button class="btn ghost" data-act="nospend">Bugün harcamadım</button><button class="btn" data-act="newadd">Harcama ekle</button></div></div>';
   }
@@ -1151,7 +1152,7 @@ function openEdit(id) {
 
 /* ================= Geri al ================= */
 var LASTRAW = null, LASTSIG = null, UNDO = [], UNDOAT = 0, NOUNDO = false, TOASTAT = 0, UTO = null;
-function dataSig() { return JSON.stringify([S.tx, S.rules, S.anchors, S.manual, S.installments, S.yat ? [S.yat.tx, S.yat.inst] : 0, S.goals || 0, S.deleted || 0]); }
+function dataSig() { return JSON.stringify([S.tx, S.rules, S.anchors, S.manual, S.installments, S.yat ? [S.yat.tx, S.yat.inst] : 0, S.goals || 0, S.deleted || 0, S.nospend || 0]); }
 function undoLoad() { try { UNDO = JSON.parse(localStorage.getItem('butcem.undo') || '[]') || []; } catch (e) { UNDO = []; } }
 function undoSave() { try { localStorage.setItem('butcem.undo', JSON.stringify(UNDO)); } catch (e) { try { UNDO = UNDO.slice(-2); localStorage.setItem('butcem.undo', JSON.stringify(UNDO)); } catch (e2) {} } }
 function doUndo() {
@@ -1327,6 +1328,12 @@ function bkAlert() {
   if (S.demo || !S.tx.length) return '';
   var now = Date.now(), sn = 0; try { sn = parseInt(localStorage.getItem('butcem.bksnooze') || '0', 10) || 0; } catch (e) {}
   if (sn > now) return '';
+  var c = cloudLoad();
+  if (c && c.url) {
+    var ok = Math.max(c.ok || 0, c.last || 0), dd = ok ? Math.floor((now - ok) / 864e5) : -1;
+    if (ok ? now - ok < 864e5 : !c.err) return '';
+    return '<div class="alert bad"><span>☁️</span><b>Bulut eşitlemesi çalışmıyor<small style="display:block;font-weight:400;color:var(--muted)">' + (c.err ? esc(c.err) : '') + (ok ? (c.err ? ' · ' : '') + dd + ' gündür eşitlenmedi' : '') + '</small></b><button class="btn" data-act="csync" style="padding:7px 12px">Tekrar dene</button></div>';
+  }
   var lb = lastBackup(), days = lb ? Math.floor((now - lb) / 864e5) : -1;
   if (lb && days < 7) return '';
   return '<div class="alert"><span>💾</span><b>Verilerini yedekle<small style="display:block;font-weight:400;color:var(--muted)">' + (lb ? days + ' gündür yedek almadın' : 'henüz yedek almadın') + '</small></b><button class="btn" data-act="bkdo" style="padding:7px 12px">Yedekle</button><button class="btn ghost" data-act="bksnooze" style="padding:7px 12px">Sonra</button></div>';
@@ -1552,6 +1559,7 @@ function applyGece() {
 var CKEY = 'butcem.cloud', CLOUD = null, CTIMER = null, CBUSY = false, NOMT = false, SYBUSY = false, SYAT = 0;
 function sBase() { try { return +localStorage.getItem('butcem.sbase') || 0; } catch (e) { return 0; } }
 function sBaseSet(v) { try { localStorage.setItem('butcem.sbase', String(v || 0)); } catch (e) {} }
+function cloudOk() { cloudLoad(); if (!CLOUD) return; CLOUD.ok = Date.now(); CLOUD.err = ''; cloudSave(); cloudStatus(); }
 function localEmpty() { return S.demo || (!S.tx.length && !(S.installments || []).length && !(S.yat && S.yat.tx && S.yat.tx.length)); }
 /* buluttaki veriyi bu cihaza al (zaman damgasını koruyarak, tekrar yedeklemeden) */
 function applyCloud(d, quiet) {
@@ -1562,7 +1570,7 @@ function applyCloud(d, quiet) {
   if (!quiet) toast('Diğer cihazdaki değişiklikler alındı');
 }
 /* eşitle: bulutu oku, kim yeniyse onu kullan */
-function syncRun(force) {
+function syncRun(force, manual) {
   var c = cloudLoad(); if (!c || !c.url || SYBUSY || CBUSY || !navigator.onLine) return;
   if (!force && Date.now() - SYAT < 15000) return;
   SYBUSY = true; SYAT = Date.now();
@@ -1570,17 +1578,17 @@ function syncRun(force) {
     .then(function (r) { return r.json(); })
     .then(function (j) {
       SYBUSY = false;
-      if (!j || !j.ok || !j.data || !j.data.tx) { if (!localEmpty()) cloudPush(); return; }
-      var d = j.data, cm = +d.mt || 0, lm = +S.mt || 0, base = sBase();
+      if (!j || !j.ok || !j.data || !j.data.tx) { if (!localEmpty()) cloudPush(manual); return; }
+      cloudOk(); var d = j.data, cm = +d.mt || 0, lm = +S.mt || 0, base = sBase();
       if (localEmpty()) { if (d.tx.length) applyCloud(d, true), toast('Verilerin buluttan yüklendi'); return; }
-      if (cm === lm) { sBaseSet(lm); return; }
+      if (cm === lm) { sBaseSet(lm); if (manual) toast('Yedek güncel ✓'); return; }
       if (lm <= base) { if (overlayOpen()) { SYAT = 0; return; } applyCloud(d); return; }
-      if (cm <= base) { cloudPush(); return; }
+      if (cm <= base) { cloudPush(manual); return; }
       SYNCD = d; openSheet('<h2>İki cihazda da değişiklik var</h2><p class="hint">Bu cihazda yaptığın değişiklikler henüz buluta gitmeden diğer cihazda da değişiklik yapılmış. Hangisi kalsın?</p>' +
         '<div class="tbl"><div class="tr"><span>Bu cihaz<small>' + new Date(lm).toLocaleString('tr-TR') + '</small></span><b>' + S.tx.length + ' hareket</b></div><div class="tr"><span>Diğer cihaz (bulut)<small>' + new Date(cm).toLocaleString('tr-TR') + '</small></span><b>' + d.tx.length + ' hareket</b></div></div>' +
         '<div class="row2" style="margin-top:14px"><button class="btn ghost" data-act="synctake">Diğer cihazınkini al</button><button class="btn" data-act="synckeep">Bu cihazınkini tut</button></div>');
     })
-    .catch(function () { SYBUSY = false; });
+    .catch(function () { SYBUSY = false; if (manual) toast('Buluta ulaşılamadı, internet?'); cloudLoad(); if (CLOUD) { CLOUD.err = navigator.onLine ? 'buluta ulaşılamadı' : 'internet yok'; cloudSave(); cloudStatus(); } });
 }
 var SYNCD = null;
 function cloudLoad() { try { CLOUD = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) { CLOUD = null; } return CLOUD; }
@@ -1593,7 +1601,8 @@ function cloudSoon() {
 function cloudStatus() {
   var el = document.getElementById('cstat'); if (!el) return;
   var c = cloudLoad();
-  el.textContent = !c || !c.url ? 'Bağlı değil.' : c.err ? 'Son yedek alınamadı: ' + c.err : c.last ? 'Son yedek: ' + new Date(c.last).toLocaleString('tr-TR') : 'Bağlandı, henüz yedek alınmadı.';
+  var t = Math.max(c && c.ok || 0, c && c.last || 0);
+  el.textContent = !c || !c.url ? 'Bağlı değil. Veriler sadece bu cihazda.' : c.err ? '⚠️ Eşitlenemedi: ' + c.err + (t ? ' · son başarılı: ' + new Date(t).toLocaleString('tr-TR') : '') : t ? '✓ Bulutla eşit · son kontrol ' + new Date(t).toLocaleString('tr-TR') : 'Bağlandı, eşitleniyor…';
 }
 function cloudPush(manual) {
   var c = cloudLoad(); if (!c || !c.url || CBUSY || S.demo) return;
@@ -1601,7 +1610,7 @@ function cloudPush(manual) {
   CBUSY = true; var sentMt = +S.mt || 0;
   fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: c.key, action: 'save', data: S }) })
     .then(function (r) { return r.json(); })
-    .then(function (j) { CBUSY = false; cloudLoad(); if (j && j.ok) { CLOUD.last = Date.now(); CLOUD.err = ''; sBaseSet(sentMt); if (manual) toast('Yedeklendi'); } else { CLOUD.err = (j && j.err) || 'bilinmeyen hata'; if (manual) toast('Yedeklenemedi'); } cloudSave(); cloudStatus(); })
+    .then(function (j) { CBUSY = false; cloudLoad(); if (j && j.ok) { CLOUD.last = CLOUD.ok = Date.now(); CLOUD.err = ''; sBaseSet(sentMt); if (manual) toast('Yedeklendi'); } else { CLOUD.err = (j && j.err) || 'bilinmeyen hata'; if (manual) toast('Yedeklenemedi'); } cloudSave(); cloudStatus(); })
     .catch(function () { CBUSY = false; cloudLoad(); CLOUD.err = 'internet yok'; cloudSave(); cloudStatus(); if (manual) toast('Yedeklenemedi, internet?'); });
 }
 function cloudPull() {
@@ -1992,7 +2001,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'addnote') { readAddInputs(); DRAFT.note = true; drawAdd(); var fd = document.getElementById('f-desc'); if (fd) fd.focus(); }
   else if (act === 'addcustom') { readAddInputs(); DRAFT.custom = !DRAFT.custom; if (!DRAFT.custom) DRAFT.share = ''; drawAdd(); }
   else if (act === 'upd') { forceUpdate(); }
-  else if (act === 'nospend') { try { localStorage.setItem('butcem.nospend', todayStr()); } catch (e) {} render(); }
+  else if (act === 'nospend') { S.nospend = todayStr(); save(); render(); }
   else if (act === 'newadd') { openAdd('harcama'); }
   else if (act === 'fixover') { fixOver(); }
   else if (act === 'cpiretry') { cpiAuto(true); }
@@ -2036,7 +2045,8 @@ document.addEventListener('click', function (e) {
     save(); render(); toast('Bakiyeler kaydedildi');
   }
   else if (act === 'cconnect') { var u = document.getElementById('c-url').value.trim(), kk = document.getElementById('c-key').value.trim(); if (!/^https:\/\/script\.google\.com\//.test(u) || !kk) { toast('Adres ve anahtarı yaz'); return; } CLOUD = { url: u, key: kk, last: 0, err: '' }; cloudSave(); cloudStatus(); toast('Bağlandı, eşitleniyor…'); syncRun(true); }
-  else if (act === 'cnow') { cloudPush(true); }
+  else if (act === 'cnow') { syncRun(true, true); }
+  else if (act === 'csync') { syncRun(true, true); setTimeout(render, 2500); }
   else if (act === 'cpull') { cloudPull(); }
   else if (act === 'cpullno') { PULL = null; document.getElementById('cbox').innerHTML = ''; }
   else if (act === 'cpullyes') { if (PULL && PULL.tx) { var pd = PULL; PULL = null; applyCloud(pd, true); toast('Buluttan yüklendi'); } }
@@ -2045,7 +2055,7 @@ document.addEventListener('click', function (e) {
   else if (act === 'bksnooze') { try { localStorage.setItem('butcem.bksnooze', String(Date.now() + 864e5)); } catch (e) {} render(); }
   else if (act === 'bkdo') {
     var c0 = cloudLoad();
-    if (c0 && c0.url) { cloudPush(true); markBackup(); setTimeout(render, 900); }
+    if (c0 && c0.url) { syncRun(true, true); markBackup(); setTimeout(render, 900); }
     else { var tx0 = JSON.stringify(S); (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(tx0) : Promise.reject()).then(function () { markBackup(); toast('Yedek kopyalandı. Bir yere yapıştırıp sakla.'); render(); }, function () { toast('Kopyalanamadı. Ayarlar > Yedek'); }); }
   }
   else if (act === 'backup') {
