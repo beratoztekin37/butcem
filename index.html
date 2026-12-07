@@ -289,6 +289,39 @@ textarea.field{min-height:84px;font:12px ui-monospace,monospace}
 .tbl .tr:first-child{border-top:0}
 .tbl small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
 .tbl .tr b{text-align:right;font-weight:600}
+/* ===== masaüstü ===== */
+@media (hover:hover){button,[data-act],[data-go],.tx{cursor:pointer}}
+body.dragging::after{content:'PDF\'i buraya bırak';position:fixed;inset:16px;z-index:90;border:3px dashed var(--accent);border-radius:24px;background:color-mix(in srgb,var(--bg) 86%,transparent);display:grid;place-items:center;font:700 26px var(--font-display);color:var(--accent);pointer-events:none}
+@media (min-width:1000px){
+  body{padding-left:232px}
+  #app{max-width:1160px;margin:0 auto}
+  .top{padding-top:22px;padding-bottom:14px}
+  .top h1{font-size:26px}
+  #pager .view{padding:4px 28px 48px}
+  #v-yatirim{padding:4px 28px 48px}
+  #v-yatirim>*,#v-hareket>*{max-width:860px;margin-left:auto;margin-right:auto}
+  .dcols{column-count:2;column-gap:20px}
+  .dcols>*{break-inside:avoid;width:100%;margin-top:0;margin-bottom:16px}
+  .dcols svg.chart{max-height:280px}
+  nav{top:0;bottom:0;right:auto;width:232px;border-top:0;border-right:1px solid var(--line);padding:26px 16px}
+  nav .in{display:flex;flex-direction:column;align-items:stretch;gap:4px;max-width:none}
+  nav .in::before{order:-2;content:'Bütçem';font:700 22px var(--font-display);color:var(--ink);padding:2px 12px 22px}
+  nav .in>div{order:-1;margin-bottom:16px}
+  nav .plus{width:100%;height:48px;border-radius:14px;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px var(--font-body);box-shadow:0 6px 16px rgba(31,92,102,.25)}
+  nav .plus::after{content:'Ekle'}
+  nav .plus svg{width:20px;height:20px}
+  body.sheeton nav .plus svg{transform:none}
+  nav button.t{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:12px 14px;border-radius:12px;transition:background .2s,color .2s}
+  nav button.t:hover{background:var(--soft);color:var(--ink)}
+  nav button.t.on{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  nav svg{width:20px;height:20px}
+  .sheet{left:calc(50% + 116px);right:auto;bottom:auto;top:50%;width:min(620px,calc(100vw - 280px));max-height:86vh;border-radius:22px;transform:translate(-50%,-46%) scale(.97);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .25s,visibility .35s;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  .sheet.on{transform:translate(-50%,-50%);opacity:1;visibility:visible}
+  .sheet:not(.on){transition-duration:.2s}
+  .sheet .grab{visibility:hidden;height:14px}
+  .toast{left:calc(50% + 116px);bottom:32px}
+  .tx:hover{filter:brightness(1.04)}
+}
 </style>
 
 <div id="splash" aria-hidden="true">
@@ -413,7 +446,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 40, KEY = 'butcem.v1';
+var VER = 41, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -446,7 +479,9 @@ function goalFor(m) {
 }
 var GM = '';
 function save() {
-  var raw = JSON.stringify(S), sig = dataSig();
+  var sig = dataSig();
+  if (!NOMT && LASTSIG && sig !== LASTSIG) S.mt = Date.now();
+  var raw = JSON.stringify(S);
   if (LASTRAW && sig !== LASTSIG && !NOUNDO) {
     UNDO.push({ raw: LASTRAW, at: Date.now() }); if (UNDO.length > 6) UNDO.shift(); UNDOAT = Date.now(); undoSave();
     clearTimeout(UTO); UTO = setTimeout(function () { if (Date.now() - TOASTAT > 250) toast('Kaydedildi'); }, 140);
@@ -755,7 +790,8 @@ function renderOzet() {
     el.innerHTML = '<div class="card empty"><svg width="56" height="56" viewBox="0 0 84 84" fill="none"><circle cx="42" cy="42" r="36" stroke="var(--accent)" stroke-width="4"/><rect x="24" y="44" width="9" height="16" rx="2" fill="var(--accent)"/><rect x="37.5" y="34" width="9" height="26" rx="2" fill="var(--accent)"/><rect x="51" y="24" width="9" height="36" rx="2" fill="var(--accent)"/></svg>' +
       '<h2>Hoş geldin</h2><p>Garanti hesap hareketleri PDF\'ini yükle, gerisini ben kategorilere ayırayım. Nakit harcamalarını da + düğmesiyle eklersin.</p>' +
       '<div style="display:grid;gap:10px"><button class="btn block" data-act="pdf">PDF yükle</button><button class="btn ghost block" data-act="demo">Örnek veriyle gez</button></div>' +
-      '<p class="hint" style="margin-top:14px">Veriler sadece bu cihazda durur, hiçbir yere gönderilmez.</p></div>';
+      '<button class="btn ghost block" data-go="ayar" style="margin-top:10px">Bulut yedeğine bağlan (diğer cihazdaki verilerimi getir)</button>' +
+      '<p class="hint" style="margin-top:14px">Başka bir cihazda kullanıyorsan Ayarlar &gt; Bulut yedek kısmına adres ve anahtarı yaz, verilerin kendiliğinden gelir.</p></div>';
     return;
   }
   var b = balances(), d = monthData(MONTH), fark = d.gelir - d.analiz;
@@ -1115,7 +1151,7 @@ function openEdit(id) {
 
 /* ================= Geri al ================= */
 var LASTRAW = null, LASTSIG = null, UNDO = [], UNDOAT = 0, NOUNDO = false, TOASTAT = 0, UTO = null;
-function dataSig() { return JSON.stringify([S.tx, S.rules, S.anchors, S.manual, S.installments, S.yat ? [S.yat.tx, S.yat.inst] : 0]); }
+function dataSig() { return JSON.stringify([S.tx, S.rules, S.anchors, S.manual, S.installments, S.yat ? [S.yat.tx, S.yat.inst] : 0, S.goals || 0, S.deleted || 0]); }
 function undoLoad() { try { UNDO = JSON.parse(localStorage.getItem('butcem.undo') || '[]') || []; } catch (e) { UNDO = []; } }
 function undoSave() { try { localStorage.setItem('butcem.undo', JSON.stringify(UNDO)); } catch (e) { try { UNDO = UNDO.slice(-2); localStorage.setItem('butcem.undo', JSON.stringify(UNDO)); } catch (e2) {} } }
 function doUndo() {
@@ -1513,12 +1549,46 @@ function applyGece() {
 }
 
 /* ----- Bulut yedek (Google Sheet, Apps Script) ----- */
-var CKEY = 'butcem.cloud', CLOUD = null, CTIMER = null, CBUSY = false;
+var CKEY = 'butcem.cloud', CLOUD = null, CTIMER = null, CBUSY = false, NOMT = false, SYBUSY = false, SYAT = 0;
+function sBase() { try { return +localStorage.getItem('butcem.sbase') || 0; } catch (e) { return 0; } }
+function sBaseSet(v) { try { localStorage.setItem('butcem.sbase', String(v || 0)); } catch (e) {} }
+function localEmpty() { return S.demo || (!S.tx.length && !(S.installments || []).length && !(S.yat && S.yat.tx && S.yat.tx.length)); }
+/* buluttaki veriyi bu cihaza al (zaman damgasını koruyarak, tekrar yedeklemeden) */
+function applyCloud(d, quiet) {
+  S = d; if (!S.use) S.use = {}; if (!S.installments) S.installments = []; if (!S.ui || !S.ui.v2) S.ui = { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 };
+  goalsMig(); benzinMig();
+  NOMT = true; LASTSIG = dataSig(); LASTRAW = JSON.stringify(S); try { localStorage.setItem(KEY, LASTRAW); } catch (e) { MEM = LASTRAW; } NOMT = false;
+  sBaseSet(S.mt || 0); applyUI(); render();
+  if (!quiet) toast('Diğer cihazdaki değişiklikler alındı');
+}
+/* eşitle: bulutu oku, kim yeniyse onu kullan */
+function syncRun(force) {
+  var c = cloudLoad(); if (!c || !c.url || SYBUSY || CBUSY || !navigator.onLine) return;
+  if (!force && Date.now() - SYAT < 15000) return;
+  SYBUSY = true; SYAT = Date.now();
+  fetch(c.url + (c.url.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(c.key) + '&t=' + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      SYBUSY = false;
+      if (!j || !j.ok || !j.data || !j.data.tx) { if (!localEmpty()) cloudPush(); return; }
+      var d = j.data, cm = +d.mt || 0, lm = +S.mt || 0, base = sBase();
+      if (localEmpty()) { if (d.tx.length) applyCloud(d, true), toast('Verilerin buluttan yüklendi'); return; }
+      if (cm === lm) { sBaseSet(lm); return; }
+      if (lm <= base) { if (overlayOpen()) { SYAT = 0; return; } applyCloud(d); return; }
+      if (cm <= base) { cloudPush(); return; }
+      SYNCD = d; openSheet('<h2>İki cihazda da değişiklik var</h2><p class="hint">Bu cihazda yaptığın değişiklikler henüz buluta gitmeden diğer cihazda da değişiklik yapılmış. Hangisi kalsın?</p>' +
+        '<div class="tbl"><div class="tr"><span>Bu cihaz<small>' + new Date(lm).toLocaleString('tr-TR') + '</small></span><b>' + S.tx.length + ' hareket</b></div><div class="tr"><span>Diğer cihaz (bulut)<small>' + new Date(cm).toLocaleString('tr-TR') + '</small></span><b>' + d.tx.length + ' hareket</b></div></div>' +
+        '<div class="row2" style="margin-top:14px"><button class="btn ghost" data-act="synctake">Diğer cihazınkini al</button><button class="btn" data-act="synckeep">Bu cihazınkini tut</button></div>');
+    })
+    .catch(function () { SYBUSY = false; });
+}
+var SYNCD = null;
 function cloudLoad() { try { CLOUD = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) { CLOUD = null; } return CLOUD; }
 function cloudSave() { try { localStorage.setItem(CKEY, JSON.stringify(CLOUD)); } catch (e) {} }
 function cloudSoon() {
   if (!cloudLoad() || !CLOUD.url || S.demo) return;
-  clearTimeout(CTIMER); CTIMER = setTimeout(cloudPush, 2500);
+  if ((+S.mt || 0) <= sBase()) return;
+  clearTimeout(CTIMER); CTIMER = setTimeout(function () { syncRun(true); }, 2500);
 }
 function cloudStatus() {
   var el = document.getElementById('cstat'); if (!el) return;
@@ -1528,10 +1598,10 @@ function cloudStatus() {
 function cloudPush(manual) {
   var c = cloudLoad(); if (!c || !c.url || CBUSY || S.demo) return;
   if (!S.tx.length && !(S.installments || []).length) { if (manual) toast('Boş veri yedeklenmez'); return; }
-  CBUSY = true;
+  CBUSY = true; var sentMt = +S.mt || 0;
   fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: c.key, action: 'save', data: S }) })
     .then(function (r) { return r.json(); })
-    .then(function (j) { CBUSY = false; cloudLoad(); if (j && j.ok) { CLOUD.last = Date.now(); CLOUD.err = ''; if (manual) toast('Yedeklendi'); } else { CLOUD.err = (j && j.err) || 'bilinmeyen hata'; if (manual) toast('Yedeklenemedi'); } cloudSave(); cloudStatus(); })
+    .then(function (j) { CBUSY = false; cloudLoad(); if (j && j.ok) { CLOUD.last = Date.now(); CLOUD.err = ''; sBaseSet(sentMt); if (manual) toast('Yedeklendi'); } else { CLOUD.err = (j && j.err) || 'bilinmeyen hata'; if (manual) toast('Yedeklenemedi'); } cloudSave(); cloudStatus(); })
     .catch(function () { CBUSY = false; cloudLoad(); CLOUD.err = 'internet yok'; cloudSave(); cloudStatus(); if (manual) toast('Yedeklenemedi, internet?'); });
 }
 function cloudPull() {
@@ -1965,11 +2035,13 @@ document.addEventListener('click', function (e) {
     if (!isNaN(ik)) { S.manual.istanbulkart = ik; S.manualAt.istanbulkart = at; }
     save(); render(); toast('Bakiyeler kaydedildi');
   }
-  else if (act === 'cconnect') { var u = document.getElementById('c-url').value.trim(), kk = document.getElementById('c-key').value.trim(); if (!/^https:\/\/script\.google\.com\//.test(u) || !kk) { toast('Adres ve anahtarı yaz'); return; } CLOUD = { url: u, key: kk, last: 0, err: '' }; cloudSave(); cloudStatus(); toast('Kaydedildi'); if (S.tx.length) cloudPush(true); }
+  else if (act === 'cconnect') { var u = document.getElementById('c-url').value.trim(), kk = document.getElementById('c-key').value.trim(); if (!/^https:\/\/script\.google\.com\//.test(u) || !kk) { toast('Adres ve anahtarı yaz'); return; } CLOUD = { url: u, key: kk, last: 0, err: '' }; cloudSave(); cloudStatus(); toast('Bağlandı, eşitleniyor…'); syncRun(true); }
   else if (act === 'cnow') { cloudPush(true); }
   else if (act === 'cpull') { cloudPull(); }
   else if (act === 'cpullno') { PULL = null; document.getElementById('cbox').innerHTML = ''; }
-  else if (act === 'cpullyes') { if (PULL && PULL.tx) { S = PULL; PULL = null; if (!S.use) S.use = {}; if (!S.installments) S.installments = []; if (!S.ui || !S.ui.v2) S.ui = { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} applyUI(); render(); toast('Buluttan yüklendi'); } }
+  else if (act === 'cpullyes') { if (PULL && PULL.tx) { var pd = PULL; PULL = null; applyCloud(pd, true); toast('Buluttan yüklendi'); } }
+  else if (act === 'synctake') { if (SYNCD) { var sd = SYNCD; SYNCD = null; closeSheet(); applyCloud(sd); } }
+  else if (act === 'synckeep') { SYNCD = null; closeSheet(); S.mt = Date.now(); NOMT = true; save(); NOMT = false; cloudPush(true); }
   else if (act === 'bksnooze') { try { localStorage.setItem('butcem.bksnooze', String(Date.now() + 864e5)); } catch (e) {} render(); }
   else if (act === 'bkdo') {
     var c0 = cloudLoad();
@@ -2331,6 +2403,33 @@ MONTH = mk(todayStr());
 var CURM = MONTH;
 function newMonthCheck() { var m = mk(todayStr()); if (m !== CURM) { if (MONTH === CURM) MONTH = m; CURM = m; render(); } }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) newMonthCheck(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) syncRun(); });
+window.addEventListener('online', function () { syncRun(true); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlayOpen() && document.getElementById('lock').hidden) closeSheet(); });
+setTimeout(function () { syncRun(true); }, 1200);
+setInterval(function () { if (!document.hidden) syncRun(); }, 60000);
+/* masaüstü: geniş ekranda kartları sütunlara diz */
+var DESK = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
+function deskCols(el) {
+  if (!el || !DESK.matches || el.querySelector(':scope > .dcols')) return;
+  var kids = Array.prototype.slice.call(el.children), cols = document.createElement('div'); cols.className = 'dcols';
+  kids.forEach(function (k) { if (k.matches('.demo,.hero,.alert,.empty,.pdock')) return; cols.appendChild(k); });
+  if (cols.children.length) el.appendChild(cols);
+}
+['ozet', 'analiz', 'ayar'].forEach(function (n) { var f = RV[n]; RV[n] = function () { f(); deskCols(document.getElementById('v-' + n)); }; });
+if (DESK.addEventListener) DESK.addEventListener('change', function () { render(); }); else if (DESK.addListener) DESK.addListener(function () { render(); });
+/* PDF'i pencereye sürükle-bırak */
+(function () {
+  var dz = 0;
+  window.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); document.body.classList.add('dragging'); } });
+  window.addEventListener('dragleave', function (e) { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
+  window.addEventListener('drop', function (e) {
+    document.body.classList.remove('dragging');
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return; e.preventDefault();
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast('Sadece PDF bırakabilirsin'); return; }
+    if (overlayOpen()) closeSheet(); handlePDF(f);
+  });
+})();
 setInterval(newMonthCheck, 60000);
 render();
 setTimeout(function () { document.getElementById('splash').classList.add('gone'); }, 1150);
