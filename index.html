@@ -447,7 +447,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 43, KEY = 'butcem.v1';
+var VER = 44, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -541,6 +541,7 @@ function matchRule(desc) {
   return null;
 }
 function aliasOf(t) {
+  if (t.note) return t.note;
   if (t.src === 'nakit' || t.src === 'diger' && t.manual) return String(t.desc || '').trim().toLocaleLowerCase('tr').slice(0, 30);
   var r = matchRule(t.desc);
   if (r && r[2]) return r[2];
@@ -921,7 +922,7 @@ function renderHareket() {
   var last = '';
   list.forEach(function (t) {
     if (t.date !== last) { h += '<div class="day">' + dayLabel(t.date) + '</div>'; last = t.date; }
-    var nm = t.desc ? (t.src === 'garanti' ? (aliasOf(t) || placeKey(t.desc)) : t.desc) : t.cat;
+    var nm = t.note || (t.desc ? (t.src === 'garanti' ? (aliasOf(t) || placeKey(t.desc)) : t.desc) : t.cat);
     h += '<button class="tx' + (t.cat === 'Kontrol Et' ? ' warn' : '') + '" data-edit="' + t.id + '"><div class="ic" style="background:' + catColor(t.cat) + '">' + esc(initial(t)) + '</div><div class="t"><b>' + esc(nm) + '</b><small>' + esc(t.cat) + ' · ' + (t.src === 'garanti' ? 'Garanti' : t.src === 'nakit' ? 'Nakit' : 'Elle') + '</small></div><div class="a num ' + (t.amt > 0 ? 'pos' : '') + '">' + (t.amt > 0 ? '+' : '−') + fmt(Math.abs(t.amt)) + '</div></button>';
   });
   el.innerHTML = h; cloudStatus();
@@ -1173,16 +1174,19 @@ function openEdit(id, o) {
   var list = t.cat.indexOf('Gelir') === 0 || t.amt > 0 ? INC_SIRA.concat(['Aldığım Borç', 'Yoksay']) : SIRA.concat(['Yoksay', 'Nakit Geçişi']);
   if (t.amt > 0 && t.src === 'garanti') list = INC_SIRA.concat(['Verilen Borç', 'Aldığım Borç', 'Nakit Geçişi', 'Yoksay']);
   DRAFT = { edit: id, cat: o.cat || t.cat, pay: o.pay || payOf(t), full: !!o.full };
-  var canFull = t.manual && !t.virtual && !(t.src === 'garanti' && !t.pend), tr = t.cat === 'Nakit Geçişi';
-  var box = DRAFT.full
+  var bankTx = !t.manual && t.src === 'garanti', curName = bankTx ? aliasOf(t) : '';
+  var canFull = (t.manual && !t.virtual && !(t.src === 'garanti' && !t.pend)) || bankTx, tr = t.cat === 'Nakit Geçişi';
+  var box = DRAFT.full && bankTx
+    ? '<div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">' + fdate(t.date) + ' · Garanti · ' + (t.amt > 0 ? '+' : '−') + fmt(Math.abs(t.amt)) + '</div><div class="lbl" style="margin:10px 0 0">Görünen isim / not</div><input class="field" id="e-name" placeholder="örn. Doyuyo" value="' + esc(o.name != null ? o.name : (t.note || curName)) + '" style="margin:6px 0 8px;font-size:18px;font-weight:600"><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="e-all" ' + (t.note ? '' : 'checked') + '> Bu yerdeki tüm harcamalarda bu isim görünsün</label><div class="hint" style="margin-top:6px">Bankadaki adı: ' + esc(placeKey(t.desc)) + '</div></div>'
+    : DRAFT.full
     ? '<div class="q" style="box-shadow:none;background:var(--soft)"><div class="lbl" style="margin:0">Tutar (₺)</div><input class="field" id="e-amt" inputmode="decimal" value="' + esc(String(Math.abs(t.amt)).replace('.', ',')) + '" style="margin:6px 0 10px;font-size:22px;font-weight:700"><div class="lbl" style="margin:0">Tarih</div><input class="field" id="e-date" type="date" value="' + t.date + '" style="margin:6px 0 0"></div>'
     : '<div class="q" style="box-shadow:none;background:var(--soft);position:relative"><div class="d">' + fdate(t.date) + ' · ' + (t.src === 'garanti' ? 'Garanti' + (t.pend ? ' · PDF bekliyor' : '') : 'Nakit/Elle') + '</div><div class="m">' + (t.amt > 0 ? '+' : '−') + fmt(Math.abs(t.amt)) + '</div>' +
       (canFull ? '<button class="btn ghost" data-act="editfull" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);padding:8px 14px">✏️ Düzenle</button>' : '') + '</div>';
-  openSheetKeep('<h3>' + esc(t.desc ? (t.src === 'garanti' ? placeKey(t.desc) : t.desc) : t.cat) + '</h3>' + box +
+  openSheetKeep('<h3>' + esc(t.note || (bankTx ? (curName ? cap(curName) : placeKey(t.desc)) : t.desc ? t.desc : t.cat)) + (bankTx && (t.note || curName) ? '<small style="display:block;font:500 12px var(--font-body);color:var(--muted);margin-top:2px">' + esc(placeKey(t.desc)) + '</small>' : '') + '</h3>' + box +
     '<div class="lbl">Kategori</div>' + catButtons(list, DRAFT.cat) +
     (t.manual ? '<div class="lbl">Açıklama / kişi adı</div><input class="field" id="e-desc" placeholder="Açıklama" value="' + esc(o.desc != null ? o.desc : (t.desc || '')) + '" style="margin-top:6px">' : '') +
     (t.manual && !(tr && t.grp) ? payRow(DRAFT.pay, t.amt > 0) : '') +
-    (!t.manual ? '<div class="hint">Bankadan gelen kayıtların tutarı ve tarihi değiştirilemez.</div>' : '') +
+    (!t.manual && !DRAFT.full ? '<div class="hint">Bankadan gelen kayıtların tutarı ve tarihi değiştirilemez, ama Düzenle ile isim ya da not ekleyebilirsin.</div>' : '') +
     '<div class="row2"><button class="btn danger" data-act="deltx">Sil</button><button class="btn ghost" data-act="split">Böl</button><button class="btn" data-act="saveedit">Kaydet</button></div>' +
     (t.amt < 0 && t.cat !== 'Yoksay' && t.cat !== 'Nakit Geçişi' && !isDebt(t.cat) ? '<button class="btn ghost block" data-act="repeat" style="margin-top:8px">Tekrar ekle (bugün, aynı harcama)</button>' : ''));
 }
@@ -2065,9 +2069,20 @@ document.addEventListener('click', function (e) {
   else if (act === 'demo') { loadDemo(); toast('Örnek veri yüklendi'); }
   else if (act === 'clear') { S = emptyState(); save(); render(); }
   else if (act === 'savetr') { saveTransfer(); }
-  else if (act === 'editfull') { var ed0 = document.getElementById('e-desc'); openEdit(DRAFT.edit, { full: true, cat: DRAFT.cat, pay: DRAFT.pay, desc: ed0 ? ed0.value : null }); }
+  else if (act === 'editfull') { var ed0 = document.getElementById('e-desc'); openEdit(DRAFT.edit, { full: true, cat: DRAFT.cat, pay: DRAFT.pay, desc: ed0 ? ed0.value : null }); var en0 = document.getElementById('e-name'); if (en0) en0.focus(); }
   else if (act === 'saveedit') { var t = S.tx.filter(function (x) { return x.id === DRAFT.edit; })[0]; if (t) { t.cat = DRAFT.cat; S.use[t.cat] = (S.use[t.cat] || 0) + 1;
     var ed = document.getElementById('e-desc'); if (ed && t.manual) t.desc = ed.value.trim();
+    var en = document.getElementById('e-name');
+    if (en && !t.manual) {
+      var nmv = en.value.trim(), all = document.getElementById('e-all').checked;
+      if (all && nmv) {
+        delete t.note;
+        var nd = norm(t.desc), ur = (S.rules || []).filter(function (r) { var k = norm(r.k); return k && nd.indexOf(k) >= 0; })[0];
+        if (ur) { ur.alias = nmv; ur.cat = DRAFT.cat; }
+        else { if (!S.rules) S.rules = []; S.rules.unshift({ k: placeKey(t.desc), cat: DRAFT.cat, alias: nmv }); }
+        S.tx.forEach(function (x) { if (x.note && x !== t && norm(x.desc) === nd) delete x.note; });
+      } else if (nmv) t.note = nmv; else delete t.note;
+    }
     var ea = document.getElementById('e-amt'), edt = document.getElementById('e-date');
     if (ea && t.manual) {
       var na = numOf(ea.value); if (!(na > 0)) { toast('Tutarı yaz'); return; }
