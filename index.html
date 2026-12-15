@@ -447,7 +447,7 @@ var DEF = [
 ];
 
 var S = null, VIEW = 'ozet', MONTH = '', FILTER = '', QUERY = '', OPEN = {}, PENDING = [], DRAFT = null, MEM = null;
-var VER = 44, KEY = 'butcem.v1';
+var VER = 45, KEY = 'butcem.v1';
 
 function emptyState() { return { v: 1, tx: [], rules: [], anchors: { garanti: null, nakit: { amt: 0, date: '2000-01-01', at: 0 } }, manual: { ziraat: 0, yatirim: 0, istanbulkart: 0 }, demo: false, use: {}, installments: [], ui: { palette: 'cam', mode: 'dark', setByMe: true, v2: 1 } }; }
 function load() {
@@ -1411,7 +1411,8 @@ function openPerson(k) {
   DRAFT = { person: k, settle: k };
   var open = Math.abs(p.net) >= 1;
   openSheetKeep('<h3>' + esc(cap(k)) + '</h3><div class="q" style="box-shadow:none;background:var(--soft)"><div class="d">' + (!open ? 'Hesap kapalı' : p.net < 0 ? 'Sen borçlusun' : 'Sana borçlu') + (open && p.age > 0 ? ' · ' + p.age + ' gündür' : '') + '</div><div class="m num ' + (p.net < 0 ? 'neg' : p.net > 0 ? 'pos' : '') + '">' + fmt(Math.abs(p.net)) + '</div></div>' +
-    '<div class="row2" style="margin:0 0 6px"><button class="btn ghost" data-act="close">Kapat</button>' + (open ? '<button class="btn" data-act="settle">' + (p.net < 0 ? 'Ödedim' : 'Tahsil ettim') + '</button>' : '') + '</div>' +
+    (open ? '<div class="row2" style="margin:0 0 8px"><button class="btn ghost" data-act="settlepart">' + (p.net < 0 ? 'Bir kısmını ödedim' : 'Bir kısmını aldım') + '</button><button class="btn" data-act="settle">' + (p.net < 0 ? 'Tamamını ödedim' : 'Tamamını aldım') + '</button></div>' : '') +
+    '<button class="btn ghost block" data-act="close" style="margin:0 0 6px">Kapat</button>' +
     (p.net < 0 && p.tx.some(function (t) { return t.cat === 'Verilen Borç' && t.amt > 0; }) ? '<div class="box" style="margin:0 0 10px"><div class="hint" style="margin:0 0 8px">Bu fark, borcundan fazla gelen para mı (örn. dolar kuru farkı)? Öyleyse borcu kapatıp farkı ayrı kaydedeyim.</div><button class="btn ghost block" data-act="fixover">Fazla ödeme, borcu kapat</button></div>' : '') +
     '<div class="lbl">Hareketler (en yeni üstte)</div><div class="plist">' + items.map(function (t) {
       var out = t.cat === 'Verilen Borç' ? (t.amt < 0 ? 'verdim' : 'geri aldım') : (t.amt > 0 ? 'borç aldım' : 'ödedim');
@@ -1420,9 +1421,24 @@ function openPerson(k) {
 }
 function drawSettle() {
   var P = debtBook(), p = P[DRAFT.settle]; if (!p) return;
-  openSheetKeep('<h3>' + (p.net < 0 ? 'Borç ödemesi' : 'Tahsilat') + ': ' + esc(cap(p.k)) + '</h3><div class="lbl">Tutar</div><input class="amt" id="s-amt" inputmode="decimal" value="' + esc(DRAFT.amt) + '" aria-label="Tutar">' +
+  var borc = Math.abs(p.net);
+  openSheetKeep('<h3>' + (DRAFT.part ? (p.net < 0 ? 'Kısmi ödeme' : 'Kısmi tahsilat') : (p.net < 0 ? 'Borç ödemesi' : 'Tahsilat')) + ': ' + esc(cap(p.k)) + '</h3>' +
+    '<div class="hint" style="margin:0 0 6px">' + (p.net < 0 ? 'Borcun' : 'Sana borcu') + ': <b>' + fmt(borc) + '</b></div>' +
+    '<div class="lbl">' + (p.net < 0 ? 'Ne kadar ödedin?' : 'Ne kadar aldın?') + '</div><input class="amt" id="s-amt" inputmode="decimal" value="' + esc(DRAFT.amt) + '" placeholder="0" aria-label="Tutar">' +
+    '<div class="row2" style="margin:2px 0 6px"><button class="btn ghost" data-act="setamt" data-oran="0.5">Yarısı</button><button class="btn ghost" data-act="setamt" data-oran="1">Tamamı</button></div>' +
+    '<div class="hint" id="s-kalan" style="text-align:center;margin:0 0 12px">' + settleKalanText() + '</div>' +
     payRow(DRAFT.pay, p.net > 0) + '<div class="lbl">Tarih</div><input class="field" id="s-date" type="date" value="' + DRAFT.date + '" style="margin-top:6px"><div class="row2"><button class="btn ghost" data-act="close">Vazgeç</button><button class="btn" data-act="savesettle">Kaydet</button></div>' +
     (p.net < 0 && p.tx.some(function (t) { return t.cat === 'Verilen Borç' && t.amt > 0; }) ? '<div class="box"><div class="hint" style="margin:0 0 8px">Bu fark aslında fazla gelen para mı (örn. dolar kuru farkı)? O zaman borcu kapatıp farkı ayrı kaydedebilirim.</div><button class="btn ghost block" data-act="fixover">Fazla ödeme, borcu kapat</button></div>' : ''));
+}
+function settleKalanText() {
+  var P = debtBook(), p = DRAFT && P[DRAFT.settle]; if (!p) return '';
+  var el = document.getElementById('s-amt');
+  var a = parseFloat(String(el ? el.value : DRAFT.amt || '').replace(/\./g, '').replace(',', '.')) || 0, borc = Math.abs(p.net);
+  if (!a) return 'Tutarı yaz';
+  var kalan = Math.round((borc - a) * 100) / 100;
+  if (kalan > 0.009) return 'Kalan borç: <b>' + fmt(kalan) + '</b>';
+  if (kalan < -0.009) return p.net > 0 ? 'Borcu kapatır, fazla <b>' + fmt(-kalan) + '</b> ayrıca gelir yazılır' : 'Borçtan <b>' + fmt(-kalan) + '</b> fazla';
+  return '✓ Borç tamamen kapanır';
 }
 function fixOver() {
   var P = debtBook(), p = P[DRAFT.settle]; if (!p || !(p.net < 0)) return;
@@ -1449,7 +1465,8 @@ function saveSettle() {
   S.tx.push({ id: uid(), date: date, desc: p.k, amt: p.net > 0 ? main : -main, cat: p.net > 0 ? 'Verilen Borç' : 'Aldığım Borç', src: src, manual: true, pend: pay === 'garanti', at: Date.now(), key: 'm|' + uid() });
   if (pay === 'ziraat' || pay === 'istanbulkart') S.tx[S.tx.length - 1].acct = pay;
   if (fazla) { S.tx.push({ id: uid(), date: date, desc: p.k + ' (fazla / kur farkı)', amt: fazla, cat: 'Gelir - borç', src: src, manual: true, pend: pay === 'garanti', at: Date.now(), key: 'm|' + uid() }); if (pay === 'ziraat' || pay === 'istanbulkart') S.tx[S.tx.length - 1].acct = pay; }
-  MONTH = mk(date); save(); closeSheet(); render(); toast(p.net > 0 ? 'Tahsilat kaydedildi' : 'Ödeme kaydedildi');
+  var kalanT = Math.round((Math.abs(p.net) - a) * 100) / 100;
+  MONTH = mk(date); save(); closeSheet(); render(); toast((p.net > 0 ? 'Tahsilat kaydedildi' : 'Ödeme kaydedildi') + (kalanT > 0.009 ? ' · kalan ' + fmt(kalanT) : ''));
 }
 
 /* ================= Enflasyon (TÜİK TÜFE, aylık % değişim) ================= */
@@ -2057,6 +2074,8 @@ document.addEventListener('click', function (e) {
   else if (act === 'lockoff') { lockShow('off'); }
   else if (act === 'settle') { var pp0 = debtBook()[DRAFT.person]; if (pp0) { DRAFT = { settle: DRAFT.person, amt: String(Math.abs(pp0.net)).replace('.', ','), pay: 'nakit', date: todayStr() }; drawSettle(); } }
   else if (act === 'savesettle') { saveSettle(); }
+  else if (act === 'settlepart') { var pp1 = debtBook()[DRAFT.person]; if (pp1) { DRAFT = { settle: DRAFT.person, amt: '', pay: 'nakit', date: todayStr(), part: true }; drawSettle(); var se = document.getElementById('s-amt'); if (se) se.focus(); } }
+  else if (act === 'setamt') { var pp2 = DRAFT && debtBook()[DRAFT.settle]; var se2 = document.getElementById('s-amt'); if (pp2 && se2) { var v2 = Math.round(Math.abs(pp2.net) * parseFloat(d.oran) * 100) / 100; se2.value = String(v2).replace('.', ','); DRAFT.amt = se2.value; var sk = document.getElementById('s-kalan'); if (sk) sk.innerHTML = settleKalanText(); } }
   else if (act === 'borcal') { openAdd('gelir'); DRAFT.cat = 'Aldığım Borç'; drawAdd(); }
   else if (act === 'borcver') { openAdd('harcama'); DRAFT.cat = 'Verilen Borç'; drawAdd(); }
   else if (act === 'saveadd') saveAdd();
@@ -2139,6 +2158,7 @@ document.addEventListener('click', function (e) {
 document.addEventListener('input', function (e) {
   if (e.target.id === 'q') { QUERY = e.target.value; var pos = e.target.selectionStart; renderHareket(); var q = document.getElementById('q'); q.focus(); q.setSelectionRange(pos, pos); }
   if (e.target.id === 'f-date' && DRAFT) DRAFT.touchedDate = true;
+  if (e.target.id === 's-amt' && DRAFT) { DRAFT.amt = e.target.value; var sk = document.getElementById('s-kalan'); if (sk) sk.innerHTML = settleKalanText(); }
   if (DRAFT && DRAFT.kind && (e.target.id === 'f-amt' || e.target.id === 'f-who' || e.target.id === 'f-share')) {
     readAddInputs(); var sm = document.getElementById('addsum'); if (sm) sm.innerHTML = addSumText(DRAFT);
     var sw = document.getElementById('stpw'); if (sw) sw.style.display = addNames(DRAFT).length ? 'none' : '';
